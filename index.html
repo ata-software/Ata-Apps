@@ -1,0 +1,2458 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, shrink-to-fit=no, viewport-fit=cover">
+    <title>ATA APPS x α1Q</title>
+    <meta name="description" content="ATA Software Uygulama Portalı">
+    <meta name="color-scheme" content="light dark">
+    <script>
+        (function () {
+            var theme="obsidian";
+            try {
+                theme=localStorage.getItem("ata_theme")||"obsidian";
+                if(theme==="dark")theme="obsidian";
+                if(theme==="light")theme="pearl";
+                if(!["obsidian","titanium","pearl","amethyst"].includes(theme))theme="obsidian";
+            } catch(e) {}
+            document.documentElement.setAttribute("data-theme",theme);
+            document.documentElement.style.colorScheme=theme==="pearl"?"light":"dark";
+        })();
+    </script>
+
+    <!-- PWA & Mobil Uygulama Ayarları -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0b090c">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ATA APPS">
+    <meta name="application-name" content="ATA APPS">
+
+    <!-- Mobil Cihaz İkonları (Ana Ekrana Ekleme Logosu) -->
+    <link rel="icon" type="image/png" sizes="192x192" href="logo.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="logo.png">
+    <link rel="apple-touch-icon-precomposed" href="logo.png">
+    <meta name="msapplication-TileImage" content="logo.png">
+    <meta name="msapplication-TileColor" content="#0b090c">
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- α1Q v19.5 kalıcı kilit koruması -->
+    <!-- Immediate Persistent Lock Detection (Prevents any flicker on restart) -->
+    <script>
+        try {
+            const storageKey = "ata_a1q_lock_v1";
+            const previousKey = "ata_kurt_kapani_lock_v1";
+            if (localStorage.getItem(previousKey) === "locked") {
+                if (localStorage.getItem(storageKey) === null) {
+                    localStorage.setItem(storageKey, "locked");
+                }
+                localStorage.removeItem(previousKey);
+            }
+            if (localStorage.getItem(storageKey) === "locked") {
+                document.documentElement.classList.add("security-locked-boot");
+            }
+        } catch (e) { }
+    </script>
+
+    <link rel="stylesheet" href="portal.css">
+    <link rel="stylesheet" href="a1Q/style.css">
+</head>
+
+<body>
+    <!-- APPLERİN ALTINDA CANLI SİS & DUMAN ANİMASYON LAYER'I -->
+    <div id="smokeEffectLayer"></div>
+
+    <!-- PORTAL HEADER -->
+    <header>
+        <div class="logo" title="ATA APPS">
+            <div class="logo-icon-box">
+                <img src="logo.png" alt="ATA APPS Logo" class="logo-img" />
+            </div>
+            <div class="logo-title-box">
+                <span class="logo-dot"></span>
+                <div class="logo-text-stack">
+                    <h1>ATA APPS</h1>
+                    <span class="admin-badge" id="adminBadge"><i class="fa-solid fa-shield-halved"></i> ADMİN</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <button class="btn btn-add" id="addSiteBtn" title="Yeni Site Ekle" style="display: none !important;"><i
+                    class="fa-solid fa-plus"></i></button>
+            <button class="theme-btn" id="themeBtn" title="Temalar" aria-label="Temalar" aria-controls="colorDrawer" aria-expanded="false"><i class="fa-solid fa-moon" aria-hidden="true"></i></button>
+
+            <!-- Giriş Yapılmamışsa Görünen Giriş Butonu -->
+            <button class="btn btn-login" id="loginBtn" onclick="openAuthModal()">
+                <div class="login-btn-inner">
+                    <span class="login-title"><i class="fa-solid fa-right-to-bracket"></i> Giriş Yap</span>
+                    <span class="only-admin-text">SADECE ADMİN</span>
+                </div>
+            </button>
+
+            <!-- Giriş Yapılınca Görünen Çıkış Butonu (Yazısız, Sadece Kırmızı İkon) -->
+            <button class="btn btn-logout" id="logoutBtn" onclick="adminLogout()" title="Çıkış Yap"
+                aria-label="Çıkış Yap">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN -->
+    <main>
+        <div class="portal-heading">
+            <h2>Uygulamalar</h2>
+            <span class="portal-count" id="portalCount" aria-live="polite"></span>
+        </div>
+        <div class="search-wrap">
+            <div class="search-icon-badge">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </div>
+            <input type="text" id="searchInput" placeholder="Uygulama veya repo ara" aria-label="Uygulama veya repo ara" autocomplete="off">
+            <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearchInput()" title="Temizle">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="grid" id="appsGrid"></div>
+
+        <div class="pagination" id="paginationContainer" style="display:none;"></div>
+    </main>
+
+    <footer class="portal-footer">
+        <div class="footer-left">
+            <div class="footer-title-pill">
+                <span class="footer-title-text">ATA APPS</span>
+                <span class="portal-release-badge" aria-label="ATA APPS sürümü 25.5">v25.5</span>
+            </div>
+        </div>
+        <div class="footer-right">
+            <div class="a1q-red-droplet" title="α1Q güvenlik protokolü v19.5">
+                <span class="droplet-text">α1Q v19.5</span>
+            </div>
+            <span class="footer-version-badge">ATA SOFTWARE</span>
+        </div>
+    </footer>
+
+    <!-- IFRAME VIEWER -->
+    <div class="viewer" id="viewer">
+        <div class="viewer-bar">
+            <button class="btn" id="closeViewer" aria-label="Geri dön"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Geri Dön</span></button>
+            <span id="viewerTitle" style="font-weight:700;">Uygulama</span>
+            <button class="btn viewer-fit-btn" id="viewerFit" aria-label="Uygulama görünümü" title="Uygulama görünümü"><i class="fa-solid fa-expand" aria-hidden="true"></i><span id="viewerFitLabel">Geniş</span></button>
+            <button class="btn" id="openExternal" aria-label="Sekmede aç"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>Sekmede Aç</span></button>
+        </div>
+        <div class="viewer-content" id="viewerContent">
+            <iframe id="viewerFrame" src="about:blank" title="Uygulama"></iframe>
+            <div id="viewerLoader" class="viewer-loading" role="status" hidden>
+                <span class="viewer-loading-line" aria-hidden="true"></span>
+                <span class="viewer-loading-label">Bağlanıyor…</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 1: PREMİUM APPLE ADMİN GİRİŞİ -->
+    <!-- ADMIN GİRİŞ MODALI - iOS Tarz -->
+    <div class="ak-overlay" id="authModal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="ak-blur-bg" onclick="closeAuthModal()"></div>
+        <div class="ak-card">
+            <div class="ak-lock-icon">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="11" width="18" height="11" rx="3" ry="3" fill="rgba(255,149,0,0.18)"
+                        stroke="rgba(255,149,0,0.7)" stroke-width="1.5" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="rgba(255,149,0,0.7)" stroke-width="1.5" fill="none"
+                        stroke-linecap="round" />
+                </svg>
+            </div>
+            <h2 class="ak-title">Admin Girişi</h2>
+            <p class="ak-desc">Yönetici paneline erişmek için şifreyi girin.</p>
+
+            <form id="authForm" novalidate>
+                <div class="ak-input-wrap">
+                    <input type="password" id="passwordInput" class="ak-input" placeholder="Admin şifresi"
+                        autocomplete="current-password" required>
+                    <button type="button" class="ak-eye-btn" id="togglePasswordBtn" onclick="togglePasswordVisibility()"
+                        aria-label="Şifreyi göster">
+                        <i class="fa-regular fa-eye" id="togglePasswordIcon"></i>
+                    </button>
+                </div>
+                <div class="ak-error" id="authErr" role="alert" style="display:none"></div>
+
+                <div class="ak-warn">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>α1Q v19.5</span>
+                </div>
+
+                <button type="submit" id="loginSubmit" class="ak-submit-btn">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span id="loginBtnText">Giriş Yap</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: LİNK EKLEME -->
+    <div class="modal-bg" id="addModal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeAddModal()"><i class="fa-solid fa-xmark"></i></button>
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-plus" style="color:var(--primary);"></i> Yeni Site Ekle</h2>
+            </div>
+            <form id="addForm">
+                <div class="form-group">
+                    <label>Link Türü</label>
+                    <div class="opt-tabs">
+                        <div class="opt-tab active" id="optRepo" onclick="setLinkType('repo')"><i
+                                class="fa-brands fa-github"></i> Repo Adı</div>
+                        <div class="opt-tab" id="optRaw" onclick="setLinkType('raw')"><i class="fa-solid fa-link"></i>
+                            Ham Link</div>
+                    </div>
+                </div>
+
+                <div class="form-group" id="repoGroup">
+                    <label>Repo Adı</label>
+                    <input type="text" id="repoInput" class="form-control" placeholder="Örn: hesap-makinesi">
+                    <div class="preview-box" id="repoPreview">https://ata-software.github.io/.../</div>
+                </div>
+
+                <div class="form-group" id="rawGroup" style="display:none;">
+                    <label>Ham Link (Tam URL)</label>
+                    <input type="url" id="rawInput" class="form-control" placeholder="https://google.com">
+                </div>
+
+                <div class="form-group">
+                    <label>Site / Uygulama Adı</label>
+                    <input type="text" id="titleInput" class="form-control" placeholder="Örn: Hesap Makinesi" required>
+                </div>
+
+                <div class="form-group">
+                    <label>İkon / Emoji (İsteğe Bağlı)</label>
+                    <input type="text" id="iconInput" class="form-control" placeholder="🧮 veya fa-calculator">
+                </div>
+
+                <div class="form-group">
+                    <label>Özel Logo / Resim Linki (Google Drive Destekli)</label>
+                    <input type="url" id="customLogoInput" class="form-control"
+                        placeholder="https://site.com/logo.png veya Google Drive Görsel Linki">
+                </div>
+
+                <button type="submit" class="btn btn-login"
+                    style="width:100%; padding:0.7rem; font-size:0.9rem; border-radius:10px; margin-top:0.5rem; justify-content:center;">
+                    <i class="fa-solid fa-floppy-disk"></i> Kaydet
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ATA APPS tema seçici -->
+    <div class="color-drawer" id="colorDrawer" role="dialog" aria-label="Tema seçimi" aria-hidden="true">
+        <div class="color-drawer-header">
+            <h3>Temalar</h3>
+            <button type="button" class="color-drawer-close" id="closeColorDrawerBtn" onclick="closeColorPickerPanel()" title="Kapat" aria-label="Kapat">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="theme-presets">
+            <button type="button" class="theme-preview" data-theme-choice="obsidian" aria-pressed="false">
+                <span class="theme-preview-scene" aria-hidden="true"><span></span><span></span></span>
+                <span class="theme-preview-row"><strong>Obsidian Glass</strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
+            </button>
+            <button type="button" class="theme-preview" data-theme-choice="titanium" aria-pressed="false">
+                <span class="theme-preview-scene" aria-hidden="true"><span></span><span></span></span>
+                <span class="theme-preview-row"><strong>Titanium Glass</strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
+            </button>
+            <button type="button" class="theme-preview" data-theme-choice="pearl" aria-pressed="false">
+                <span class="theme-preview-scene" aria-hidden="true"><span></span><span></span></span>
+                <span class="theme-preview-row"><strong>Pearl Glass</strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
+            </button>
+            <button type="button" class="theme-preview" data-theme-choice="amethyst" aria-pressed="false">
+                <span class="theme-preview-scene" aria-hidden="true"><span></span><span></span></span>
+                <span class="theme-preview-row"><strong>Amethyst Glass</strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
+            </button>
+        </div>
+        <div class="accent-header">
+            <p class="color-drawer-sub">Vurgu rengi</p>
+            <button type="button" class="btn-reset-color" onclick="resetCustomColor()" title="Tema rengini sıfırla">
+                <i class="fa-solid fa-rotate-left"></i> Sıfırla
+            </button>
+        </div>
+        <!-- Hızlı Renk Paletleri -->
+        <div class="color-presets">
+            <button type="button" class="color-swatch" data-color="#6366f1" style="background:#6366f1;"
+                onclick="applyCustomColor('#6366f1')" title="İndigo" aria-pressed="false"></button>
+            <button type="button" class="color-swatch" data-color="#3b82f6" style="background:#3b82f6;"
+                onclick="applyCustomColor('#3b82f6')" title="Mavi" aria-pressed="false"></button>
+            <button type="button" class="color-swatch" data-color="#06b6d4" style="background:#06b6d4;"
+                onclick="applyCustomColor('#06b6d4')" title="Turkuaz" aria-pressed="false"></button>
+            <button type="button" class="color-swatch" data-color="#10b981" style="background:#10b981;"
+                onclick="applyCustomColor('#10b981')" title="Zümrüt Yeşil" aria-pressed="false"></button>
+            <button type="button" class="color-swatch" data-color="#8b5cf6" style="background:#8b5cf6;"
+                onclick="applyCustomColor('#8b5cf6')" title="Mor" aria-pressed="false"></button>
+            <button type="button" class="color-swatch" data-color="#ec4899" style="background:#ec4899;"
+                onclick="applyCustomColor('#ec4899')" title="Pembe" aria-pressed="false"></button>
+            <button type="button" class="color-swatch" data-color="#ef4444" style="background:#ef4444;"
+                onclick="applyCustomColor('#ef4444')" title="Kırmızı" aria-pressed="false"></button>
+            <button type="button" class="color-swatch" data-color="#f59e0b" style="background:#f59e0b;"
+                onclick="applyCustomColor('#f59e0b')" title="Turuncu" aria-pressed="false"></button>
+            <button type="button" class="color-swatch" data-color="#14b8a6" style="background:#14b8a6;"
+                onclick="applyCustomColor('#14b8a6')" title="Teal" aria-pressed="false"></button>
+            <button type="button" class="color-swatch" data-color="#64748b" style="background:#64748b;"
+                onclick="applyCustomColor('#64748b')" title="Kayrak Gri" aria-pressed="false"></button>
+        </div>
+
+        <!-- Özel Renk Seçici -->
+        <div class="custom-color-picker-box">
+            <label for="customColorInput"><i class="fa-solid fa-eye-dropper"></i> Özel renk</label>
+            <input type="color" id="customColorInput" value="#6366f1" onchange="applyCustomColor(this.value)"
+                oninput="applyCustomColor(this.value)">
+        </div>
+    </div>
+
+    <div class="color-drawer-backdrop" id="colorDrawerBackdrop" onclick="closeColorPickerPanel()"></div>
+
+    <!-- MODAL: GÜNCELLEME YAMA NOTLARI (v25.5) -->
+    <div class="modal-bg" id="changelogModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="changelogTitle">
+        <div class="modal changelog-modal">
+            <div class="changelog-badge">
+                <span>v2.0</span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> <span>v25.5</span>
+            </div>
+
+            <h2 class="changelog-title" id="changelogTitle" tabindex="-1">Yenilikler &amp; Yama Notları</h2>
+
+            <ul class="changelog-list">
+                <li><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><strong>Yenilenen Liquid Glass arayüzü</strong></li>
+                <li><i class="fa-solid fa-palette" aria-hidden="true"></i><strong>Dört tema ve özel renk seçimi</strong></li>
+                <li><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i><strong>Ekrana tam sığan uygulama kartları</strong></li>
+                <li><i class="fa-solid fa-bolt" aria-hidden="true"></i><strong>Hızlı açılış ve arka plan hazırlığı</strong></li>
+                <li><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i><strong>Mobil ve masaüstü görünüm modları</strong></li>
+                <li><i class="fa-solid fa-expand" aria-hidden="true"></i><strong>Uygulama penceresi sığdırma ve netlik</strong></li>
+                <li><i class="fa-solid fa-image" aria-hidden="true"></i><strong>Repo ve ham link logo desteği</strong></li>
+                <li><i class="fa-solid fa-database" aria-hidden="true"></i><strong>Kalıcı logo önbelleği</strong></li>
+                <li><i class="fa-solid fa-layer-group" aria-hidden="true"></i><strong>Yenilenen logo ve alt çubuk tasarımı</strong></li>
+                <li><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><strong>α1Q v19.5 Magma Hexa Shield</strong></li>
+                <li><i class="fa-solid fa-lock" aria-hidden="true"></i><strong>Kalıcı kilit ve yeniden erişim doğrulaması</strong></li>
+                <li><i class="fa-solid fa-key" aria-hidden="true"></i><strong>Güncellenen admin ve erişim şifreleri</strong></li>
+            </ul>
+
+            <div class="changelog-footer-brand">ATA SOFTWARE</div>
+
+            <button class="btn btn-login btn-changelog-ok" id="changelogOkBtn" disabled onclick="closeChangelogModal()">
+                <span id="changelogBtnText">TAMAM (5)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL: ERİŞİM ANAHTARI - iOS TARZ -->
+    <div class="ak-overlay" id="accessKeyModal" aria-modal="true" role="dialog" aria-hidden="true">
+        <div class="ak-blur-bg"></div>
+        <div class="ak-card">
+            <!-- iOS lock icon -->
+            <div class="ak-lock-icon">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="11" width="18" height="11" rx="3" ry="3" fill="rgba(255,255,255,0.18)"
+                        stroke="rgba(255,255,255,0.6)" stroke-width="1.5" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" fill="none"
+                        stroke-linecap="round" />
+                </svg>
+            </div>
+            <h2 class="ak-title">Erişim Anahtarı</h2>
+            <p class="ak-desc">Bu cihaz için kimlik doğrulaması gerekiyor. Yanlış giriş sistemi kilitler.</p>
+
+            <form id="accessKeyForm" onsubmit="handleAccessKeySubmit(event)" novalidate>
+                <div class="ak-input-wrap">
+                    <input type="password" id="accessKeyInput" class="ak-input" placeholder="Erişim anahtarı"
+                        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required>
+                    <button type="button" class="ak-eye-btn" id="toggleAccessKeyBtn"
+                        onclick="toggleAccessKeyVisibility()" aria-label="Göster">
+                        <i class="fa-regular fa-eye" id="toggleAccessKeyIcon"></i>
+                    </button>
+                </div>
+                <div class="ak-error" id="accessKeyErr" role="alert" style="display:none"></div>
+
+                <div class="ak-warn">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>1 yanlış giriş → α1Q kilidi devreye girer</span>
+                </div>
+
+                <button type="submit" class="ak-submit-btn" id="accessKeySubmitBtn">
+                    <i class="fa-solid fa-lock-open"></i>
+                    <span>Doğrula</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- α1Q v19.5: 3 saniyelik sayaç, Magma Hexa Shield ve PIN -->
+    <!-- Avatar halka animasyonu için dalgalanma filtresi -->
+    <svg style="position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none;" aria-hidden="true">
+        <defs>
+            <filter id="avatarRingRipple" x="-60%" y="-60%" width="220%" height="220%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.04 0.08" numOctaves="4" seed="14" result="noise">
+                    <animate id="a1qRingRippleAnimation" attributeName="baseFrequency" begin="indefinite" dur="1.6s"
+                        values="0.035 0.07; 0.055 0.11; 0.04 0.08; 0.035 0.07" repeatCount="indefinite" />
+                </feTurbulence>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="22" xChannelSelector="R"
+                    yChannelSelector="G" />
+            </filter>
+        </defs>
+    </svg>
+    <!-- 1. Security Countdown Overlay (3s Countdown) -->
+    <div class="countdown-overlay" id="countdownOverlay" aria-hidden="true">
+        <div class="countdown-box">
+            <h3 class="countdown-title">GÜVENLİK İHLALİ</h3>
+            <p class="countdown-desc">Yetkisiz erişim girişimi tespit edildi.<br><span class="countdown-highlight-red">α1Q
+                    Güvenlik Duvarı</span> devreye giriyor...</p>
+            <div class="countdown-number" id="countdownNumber">3</div>
+            <div class="countdown-progress-track">
+                <div class="countdown-progress-bar" id="countdownProgressBar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. α1Q v19.5 (Fullscreen Security Lockout) -->
+    <div class="security-lock-overlay" id="securityLockOverlay" aria-hidden="true">
+        <canvas id="hexaShieldCanvas" class="hexa-shield-canvas" aria-hidden="true"></canvas>
+        <div class="security-lock-container">
+            <div class="security-hero">
+                <div class="security-avatar-frame">
+                    <!-- Hareketli lav avatar halkası -->
+                    <div class="avatar-ring-aura" aria-hidden="true">
+                        <div class="avatar-ring-core"></div>
+                        <div class="avatar-ring-layer flame-a"><span class="ring-vein" style="--vein-angle:12deg"></span><span class="ring-vein" style="--vein-angle:106deg"></span><span class="ring-vein" style="--vein-angle:241deg"></span></div>
+                        <div class="avatar-ring-layer flame-b"><span class="ring-vein" style="--vein-angle:53deg"></span><span class="ring-vein" style="--vein-angle:173deg"></span><span class="ring-vein" style="--vein-angle:307deg"></span></div>
+                        <div class="avatar-ring-layer flame-c"><span class="ring-vein" style="--vein-angle:29deg"></span><span class="ring-vein" style="--vein-angle:149deg"></span><span class="ring-vein" style="--vein-angle:268deg"></span></div>
+                        <div class="avatar-ring-sparks">
+                            <span class="ring-spark rs-1"></span>
+                            <span class="ring-spark rs-2"></span>
+                            <span class="ring-spark rs-3"></span>
+                            <span class="ring-spark rs-4"></span>
+                            <span class="ring-spark rs-5"></span>
+                            <span class="ring-spark rs-6"></span>
+                            <span class="ring-spark rs-7"></span>
+                            <span class="ring-spark rs-8"></span>
+                        </div>
+                    </div>
+                    <div class="security-avatar-crop">
+                        <img src="a1Q/avatar.png" alt="α1Q" class="security-avatar-img">
+                    </div>
+                    <div class="security-lock-badge">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="2" fill="none">
+                            </path>
+                        </svg>
+                    </div>
+                </div>
+                <button type="button" class="security-status-chip" id="pinUnlockTrigger" aria-label="Şifre ekranını açmak için iki kez dokun" aria-haspopup="dialog" aria-expanded="false">
+                    <span class="pulse-dot" aria-hidden="true"></span><span class="chip-brand">α1Q</span><span class="chip-version">v19.5</span>
+                </button>
+            </div>
+
+            <div class="hexa-shield-stage" id="hexaShieldAnchor" aria-hidden="true"></div>
+
+            <div class="security-footer">
+                <span class="footer-brand">α1Q</span>
+                <span class="footer-caption">Güvenlik Protokolü</span>
+                <span class="footer-version">v19.5</span>
+            </div>
+        </div>
+
+        <div class="pin-overlay" id="pinOverlay" hidden>
+            <section class="pin-card" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+                <div class="pin-card-top">
+                    <div class="pin-lock-emblem" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="5" y="10" width="14" height="11" rx="3"></rect>
+                            <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+                            <path d="M12 14v3"></path>
+                        </svg>
+                    </div>
+                    <button type="button" class="pin-close" id="pinClose" aria-label="Kapat">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                            <path d="m7 7 10 10M17 7 7 17"></path>
+                        </svg>
+                    </button>
+                </div>
+                <h2 id="pinTitle">Şifreyi girin</h2>
+                <form id="pinForm" novalidate>
+                    <label class="pin-label" for="pinInput">Güvenlik şifresi</label>
+                    <input id="pinInput" class="pin-field" type="password" inputmode="text" maxlength="128" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="•••••" aria-describedby="pinError" required>
+                    <p class="pin-error" id="pinError" role="alert" aria-live="polite"></p>
+                    <button type="submit" class="pin-submit" id="pinSubmit">Kilidi Aç</button>
+                </form>
+            </section>
+        </div>
+    </div>
+
+    <script src="a1Q/app.js"></script>
+    <script src="a1Q/hexa-gpu.js"></script>
+    <script src="a1Q/hexa-shield.js"></script>
+
+    <script>
+        /* ===== ERİŞİM ANAHTARI VE GÜVENLİK ENTEGRASYONU ===== */
+        const ACCESS_KEY_SECRET = "3169a";
+        const STORAGE_ACCESS_GRANTED = "ata_device_access_granted_v25_5";
+        const STORAGE_ADMIN_GRANTED = "ata_admin_v25_5";
+        let portalAccessSession = false;
+        const accessInertElements = new Set();
+
+        function hasPortalAccess() {
+            if(window.A1Q?.isLocked() || window.A1Q?.isCountingDown())return false;
+            try{return localStorage.getItem(STORAGE_ACCESS_GRANTED)==="true";}
+            catch(e){return portalAccessSession;}
+        }
+
+        function setAccessPortalBlocked(blocked) {
+            if(blocked){
+                for(const element of document.body.children){
+                    if(["accessKeyModal","countdownOverlay","securityLockOverlay"].includes(element.id) ||
+                        ["SCRIPT","STYLE","SVG"].includes(element.tagName.toUpperCase()) || element.inert)continue;
+                    element.inert=true;accessInertElements.add(element);
+                }
+            }else{
+                for(const element of accessInertElements)element.inert=false;
+                accessInertElements.clear();
+            }
+        }
+
+        function revokePortalAuthorization() {
+            portalAccessSession=false;
+            try{
+                for(const key of [STORAGE_ACCESS_GRANTED,STORAGE_ADMIN_GRANTED,"ata_device_access_granted","ata_admin"])localStorage.removeItem(key);
+            }catch(e){}
+            const wasAdmin=isAdmin;
+            isAdmin=false;
+            if(wasAdmin){
+                updateAdminUI();
+                renderApps(document.getElementById("searchInput")?.value?.trim() || "");
+            }
+            setAccessPortalBlocked(true);
+        }
+        const STORAGE_A1Q_LOCK_KEY = "ata_a1q_lock_v1";
+
+        function openAccessKeyModal() {
+            if (window.A1Q?.isLocked() || window.A1Q?.isCountingDown()) return;
+            const modal = document.getElementById("accessKeyModal");
+            setAccessPortalBlocked(true);
+            if(modal?.classList.contains("active"))return;
+            const input = document.getElementById("accessKeyInput");
+            const err = document.getElementById("accessKeyErr");
+            if (err) { err.style.display = "none"; err.textContent = ""; }
+            if (input) {
+                input.value = "";
+                input.type = "password";
+                input.classList.remove("has-error");
+                const icon=document.getElementById("toggleAccessKeyIcon");
+                if(icon)icon.className="fa-regular fa-eye";
+            }
+            if (modal) {
+                modal.classList.add("active");
+                modal.setAttribute("aria-hidden", "false");
+                setTimeout(() => {
+                    if (input) input.focus();
+                }, 200);
+            }
+        }
+
+        function closeAccessKeyModal() {
+            const modal = document.getElementById("accessKeyModal");
+            if (modal) {
+                modal.classList.remove("active");
+                modal.setAttribute("aria-hidden", "true");
+            }
+        }
+
+        function toggleAccessKeyVisibility() {
+            const input = document.getElementById("accessKeyInput");
+            const icon = document.getElementById("toggleAccessKeyIcon");
+            if (!input || !icon) return;
+            if (input.type === "password") {
+                input.type = "text";
+                icon.className = "fa-regular fa-eye-slash";
+            } else {
+                input.type = "password";
+                icon.className = "fa-regular fa-eye";
+            }
+        }
+
+        function handleAccessKeySubmit(e) {
+            if (e) e.preventDefault();
+            if(window.A1Q?.isLocked() || window.A1Q?.isCountingDown())return;
+            const input = document.getElementById("accessKeyInput");
+            const val = input ? input.value : "";
+            const err = document.getElementById("accessKeyErr");
+
+            if (val === ACCESS_KEY_SECRET) {
+                portalAccessSession=true;
+                try {
+                    localStorage.setItem(STORAGE_ACCESS_GRANTED, "true");
+                } catch (ex) { }
+                closeAccessKeyModal();
+                setAccessPortalBlocked(false);
+                checkAndShowChangelog();
+                preparePortalApps();
+            } else {
+                // 1 yanlış giriş → anında α1Q v19.5 devreye girsin!
+                if (err) {
+                    err.textContent = "Hatalı anahtar! α1Q güvenlik sistemi devreye giriyor...";
+                    err.style.display = "block";
+                }
+                // Invalidate the previous device grant before starting the lock.
+                revokePortalAuthorization();
+                closeAccessKeyModal();
+                window.A1Q?.startLock();
+            }
+        }
+
+        // Keep underlying portal elements out of keyboard and pointer interaction
+        // while the client-side lock overlay is active.
+        const a1qInertElements = new Set();
+        function setA1QPortalBlocked(blocked) {
+            if (blocked) {
+                for (const element of document.body.children) {
+                    if (element.id === "countdownOverlay" || element.id === "securityLockOverlay" ||
+                        ["SCRIPT", "STYLE", "SVG"].includes(element.tagName.toUpperCase()) || element.inert) continue;
+                    element.inert = true;
+                    a1qInertElements.add(element);
+                }
+            } else {
+                for (const element of a1qInertElements) element.inert = false;
+                a1qInertElements.clear();
+            }
+        }
+
+        function initSecuritySystem() {
+            // A release with new passwords must not accept the old device grants.
+            try {
+                localStorage.removeItem("ata_device_access_granted");
+                localStorage.removeItem("ata_admin");
+            }catch(e){}
+            const alreadyLocked=window.A1Q?.isLocked() || window.A1Q?.isCountingDown();
+            if(alreadyLocked){
+                revokePortalAuthorization();
+                setA1QPortalBlocked(true);
+                closeAccessKeyModal();
+            }
+            if(window.A1Q){
+                window.A1Q.onStateChange(state=>{
+                    if(state==="unlocked"){
+                        // The security PIN only releases α1Q. It does not grant
+                        // access to the portal or restore the admin session.
+                        revokePortalAuthorization();
+                        setA1QPortalBlocked(false);
+                        openAccessKeyModal();
+                    }else{
+                        revokePortalAuthorization();
+                        closeAccessKeyModal();
+                        dismissChangelogModal();
+                        if(document.getElementById("authModal")?.classList.contains("active"))closeAuthModal();
+                        setA1QPortalBlocked(true);
+                        pausePortalPreparation();
+                    }
+                });
+            }
+            if(alreadyLocked)return;
+            try{if(localStorage.getItem(STORAGE_A1Q_LOCK_KEY)==="locked"){
+                revokePortalAuthorization();return;
+            }}catch(e){}
+            if(!hasPortalAccess())openAccessKeyModal();
+        }
+
+        /* ===== SABİTLER ===== */
+        const ADMIN_USER = "ATA";
+        const ADMIN_PASS = "1881r";
+
+        const GITHUB_BASE = "https://ata-software.github.io/";
+        const MAX_ATTEMPTS = 2;
+        const LOCKOUT_SEC = 10 * 60; // 10 dakika
+
+        const JSONBIN_ID = "69c69b77b7ec241ddcad08aa";
+        const JSONBIN_KEY = "$2a$10$VSDLnSWsLCzUvBeaYhm9xusbwH6yYilum7HOS0suSMUL96ABhqbMu";
+        const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_ID}`;
+        const ITEMS_PER_PAGE = 12;
+
+        const INITIAL_APPS = [
+            { id: "1", title: "ATA Software Hub", type: "repo", repoName: "ata-software", url: "https://ata-software.github.io/ata-software/", icon: "🚀", customLogo: "" },
+            { id: "2", title: "Hesap Makinesi", type: "repo", repoName: "hesap-makinesi", url: "https://ata-software.github.io/hesap-makinesi/", icon: "🧮", customLogo: "" },
+            { id: "3", title: "Google Arama", type: "raw", repoName: "", url: "https://www.google.com/search?igu=1", icon: "🌐", customLogo: "" },
+            { id: "4", title: "Wikipedia TR", type: "raw", repoName: "", url: "https://tr.wikipedia.org/", icon: "📚", customLogo: "" }
+        ];
+
+        /* ===== DURUM ===== */
+        let apps = JSON.parse(localStorage.getItem("ata_apps")) || INITIAL_APPS;
+        let isAdmin = hasPortalAccess() && localStorage.getItem(STORAGE_ADMIN_GRANTED) === "true";
+        let linkType = "repo";
+        let currentPage = 1;
+        let lockTimer = null;
+        const logoCache = new Map();
+
+        /* ===== ATA APPS THEME ENGINE — visual state only ===== */
+        const portalThemes = {
+            obsidian: {label:"Obsidian Glass", color:"#0b090c", accent:"#ed657d", card:"#191318", icon:"fa-moon"},
+            titanium: {label:"Titanium Glass", color:"#0a101a", accent:"#68aaff", card:"#121c2b", icon:"fa-shield"},
+            pearl: {label:"Pearl Glass", color:"#edf0f5", accent:"#4d719f", card:"#f9fafc", icon:"fa-sun"},
+            amethyst: {label:"Amethyst Glass", color:"#100b18", accent:"#b29aff", card:"#1b1328", icon:"fa-gem"}
+        };
+        function normalizePortalTheme(value) {
+            if (value === "dark") value = "obsidian";
+            if (value === "light") value = "pearl";
+            return Object.prototype.hasOwnProperty.call(portalThemes,value) ? value : "obsidian";
+        }
+        function getSavedTheme() {
+            try { return normalizePortalTheme(localStorage.getItem("ata_theme")); }
+            catch (e) { return "obsidian"; }
+        }
+        let currentTheme = getSavedTheme();
+        let isThemeChanging = false;
+        let themeAudioCtx = null;
+
+        function hexRGB(hex) {
+            return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+        }
+        function mixColor(a,b,t) {
+            const end=hexRGB(b);
+            return "#"+hexRGB(a).map((v,i)=>Math.round(v+(end[i]-v)*t).toString(16).padStart(2,"0")).join("");
+        }
+        function luminance(hex) {
+            return hexRGB(hex).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4)
+                .reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+        }
+        function contrastRatio(a,b) {
+            const x=luminance(a),y=luminance(b);
+            return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+        }
+        function readableAccent(color,bg) {
+            const target=luminance(bg)>.5?"#000000":"#ffffff";
+            let result=color;
+            for(let i=1;i<=20&&contrastRatio(result,bg)<4.5;i++) result=mixColor(color,target,i/20);
+            return result;
+        }
+        const accentProperties=["--primary-rgb","--primary","--primary-dark","--primary-darker","--primary-light","--accent","--primary-text"];
+        function clearAccentStyles() {
+            for(const p of accentProperties) document.documentElement.style.removeProperty(p);
+        }
+        function updateThemeControls() {
+            const theme=portalThemes[currentTheme];
+            const themeBtn=document.getElementById("themeBtn");
+            if(themeBtn){
+                themeBtn.innerHTML='<i class="fa-solid '+theme.icon+'" aria-hidden="true"></i>';
+                themeBtn.title="Tema: "+theme.label;
+                themeBtn.setAttribute("aria-label","Temalar — "+theme.label);
+            }
+            document.querySelectorAll("[data-theme-choice]").forEach(button=>{
+                const selected=button.dataset.themeChoice===currentTheme;
+                button.classList.toggle("active",selected);
+                button.setAttribute("aria-pressed",String(selected));
+            });
+            let savedColor=null;
+            try{savedColor=localStorage.getItem("ata_custom_color")}catch(e){}
+            const picker=document.getElementById("customColorInput");
+            if(picker) picker.value=/^#[0-9a-f]{6}$/i.test(savedColor||"")?savedColor:theme.accent;
+            document.querySelectorAll(".color-swatch").forEach(swatch=>{
+                const selected=!!savedColor&&swatch.dataset.color.toLowerCase()===savedColor.toLowerCase();
+                swatch.classList.toggle("active",selected);
+                swatch.setAttribute("aria-pressed",String(selected));
+            });
+        }
+        function applyTheme(targetTheme) {
+            if(targetTheme) currentTheme=normalizePortalTheme(targetTheme);
+            const theme=portalThemes[currentTheme],isLight=currentTheme==="pearl";
+            const root=document.documentElement;
+            root.setAttribute("data-theme",currentTheme);
+            root.classList.toggle("light-mode",isLight);
+            root.style.colorScheme=isLight?"light":"dark";
+            document.body?.classList.toggle("light-mode",isLight);
+            document.body?.style.setProperty("color-scheme",isLight?"light":"dark");
+            document.querySelector('meta[name="theme-color"]')?.setAttribute("content",theme.color);
+            try{localStorage.setItem("ata_theme",currentTheme)}catch(e){}
+            clearAccentStyles();
+            let savedColor=null;try{savedColor=localStorage.getItem("ata_custom_color")}catch(e){}
+            if(savedColor) applyCustomColor(savedColor);
+            updateThemeControls();
+        }
+        function playThemeToggleSound() {
+            try {
+                const AudioClass=window.AudioContext||window.webkitAudioContext;
+                if(!AudioClass)return;
+                if(!themeAudioCtx)themeAudioCtx=new AudioClass();
+                if(themeAudioCtx.state==="suspended")themeAudioCtx.resume().catch(()=>{});
+                const osc=themeAudioCtx.createOscillator(),gain=themeAudioCtx.createGain(),now=themeAudioCtx.currentTime;
+                osc.type="sine";osc.frequency.setValueAtTime(currentTheme==="pearl"?880:680,now);
+                osc.frequency.exponentialRampToValueAtTime(currentTheme==="pearl"?1150:480,now+.045);
+                gain.gain.setValueAtTime(.10,now);gain.gain.exponentialRampToValueAtTime(.001,now+.055);
+                osc.connect(gain);gain.connect(themeAudioCtx.destination);osc.start(now);osc.stop(now+.055);
+            }catch(e){}
+        }
+        function choosePortalTheme(value) {
+            const next=normalizePortalTheme(value);
+            if(isThemeChanging||window.A1Q?.isLocked()||window.A1Q?.isCountingDown())return;
+            if(next===currentTheme)return;
+            isThemeChanging=true;
+            // A chosen preset restores its coherent palette; individual accents remain editable.
+            const update=()=>{try{localStorage.removeItem("ata_custom_color")}catch(e){}applyTheme(next);};
+            const finish=()=>{isThemeChanging=false;};
+            const quiet=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+            if(!quiet&&typeof document.startViewTransition==="function"){
+                try{
+                    const transition=document.startViewTransition(update);
+                    transition.finished.then(finish,()=>{update();finish()});
+                    playThemeToggleSound();return;
+                }catch(e){}
+            }
+            update();playThemeToggleSound();
+            if(quiet){finish();return;}
+            const layer=document.getElementById("smokeEffectLayer");
+            layer?.classList.add("active");
+            setTimeout(()=>{layer?.classList.remove("active");finish()},300);
+        }
+        function openColorPickerPanel() {
+            if(window.A1Q?.isLocked()||window.A1Q?.isCountingDown())return;
+            document.getElementById("colorDrawer")?.classList.add("active");
+            document.getElementById("colorDrawer")?.setAttribute("aria-hidden","false");
+            document.getElementById("colorDrawerBackdrop")?.classList.add("active");
+            document.getElementById("themeBtn")?.setAttribute("aria-expanded","true");
+        }
+        function closeColorPickerPanel() {
+            document.getElementById("colorDrawer")?.classList.remove("active");
+            document.getElementById("colorDrawer")?.setAttribute("aria-hidden","true");
+            document.getElementById("colorDrawerBackdrop")?.classList.remove("active");
+            document.getElementById("themeBtn")?.setAttribute("aria-expanded","false");
+        }
+        function applyCustomColor(hexColor) {
+            if(!/^#[0-9a-f]{6}$/i.test(hexColor||""))return;
+            const theme=portalThemes[currentTheme], root=document.documentElement;
+            const accent=readableAccent(hexColor,theme.card);
+            const dark=mixColor(hexColor,"#000000",.4),darker=mixColor(hexColor,"#000000",.54);
+            const btnText=contrastRatio(dark,"#ffffff")>=contrastRatio(dark,"#0b090c")?"#ffffff":"#0b090c";
+            root.style.setProperty("--primary",accent);
+            root.style.setProperty("--primary-rgb",hexRGB(accent).join(","));
+            root.style.setProperty("--primary-dark",dark);
+            root.style.setProperty("--primary-darker",darker);
+            root.style.setProperty("--primary-light",mixColor(hexColor,"#ffffff",.28));
+            root.style.setProperty("--accent",accent);
+            root.style.setProperty("--primary-text",btnText);
+            try{localStorage.setItem("ata_custom_color",hexColor)}catch(e){}
+            updateThemeControls();
+        }
+        function resetCustomColor() {
+            try{localStorage.removeItem("ata_custom_color")}catch(e){}
+            clearAccentStyles();updateThemeControls();
+        }
+        function initThemeBtnLongPress() {
+            const button=document.getElementById("themeBtn");
+            if(!button)return;
+            // A tap now opens all four visual theme previews. Keyboard activation works too.
+            button.addEventListener("click",()=>{
+                if(button.getAttribute("aria-expanded")==="true")closeColorPickerPanel();
+                else openColorPickerPanel();
+            });
+            document.querySelectorAll("[data-theme-choice]").forEach(choice=>{
+                choice.addEventListener("click",()=>choosePortalTheme(choice.dataset.themeChoice));
+            });
+            document.addEventListener("keydown",event=>{
+                if(event.key==="Escape"&&button.getAttribute("aria-expanded")==="true"){
+                    closeColorPickerPanel();button.focus();
+                }
+            });
+        }
+
+        /* ===== AUTH MODAL (iOS STİLİ) ===== */
+        let lastActiveElement = null;
+
+        function openAuthModal() {
+            if(!hasPortalAccess())return;
+            lastActiveElement = document.activeElement;
+            const modal = document.getElementById("authModal");
+            const err = document.getElementById("authErr");
+            const passInput = document.getElementById("passwordInput");
+
+            if (err) { err.style.display = "none"; err.textContent = ""; }
+            if (passInput) {
+                passInput.value = "";
+                passInput.classList.remove("has-error");
+            }
+
+            if (modal) {
+                modal.classList.add("active");
+                modal.setAttribute("aria-hidden", "false");
+                document.body.classList.add("modal-open");
+                setTimeout(() => {
+                    if (passInput) passInput.focus();
+                }, 150);
+            }
+        }
+
+        function closeAuthModal() {
+            const modal = document.getElementById("authModal");
+            if (modal) {
+                modal.classList.remove("active");
+                modal.setAttribute("aria-hidden", "true");
+            }
+            document.body.classList.remove("modal-open");
+            document.body.style.overflow = "";
+
+            const form = document.getElementById("authForm");
+            if (form) form.reset();
+            const err = document.getElementById("authErr");
+            if (err) { err.style.display = "none"; err.textContent = ""; }
+
+            if (lastActiveElement && typeof lastActiveElement.focus === "function") {
+                setTimeout(() => {
+                    if (!window.A1Q?.isLocked() && !window.A1Q?.isCountingDown()) lastActiveElement?.focus();
+                }, 50);
+            }
+        }
+
+        function handleAuthModalBackdropClick(e) {
+            if (e.target === document.getElementById("authModal")) {
+                closeAuthModal();
+            }
+        }
+
+        /* Keyboard Trap & Escape Key Listener */
+        document.addEventListener("keydown", (e) => {
+            const modal = document.getElementById("authModal");
+            if (!modal || !modal.classList.contains("active")) return;
+
+            if (e.key === "Escape" || e.key === "Esc") {
+                closeAuthModal();
+                return;
+            }
+        });
+
+        /* Password Visibility Toggle */
+        function togglePasswordVisibility() {
+            const passInput = document.getElementById("passwordInput");
+            const toggleIcon = document.getElementById("togglePasswordIcon");
+            const toggleBtn = document.getElementById("togglePasswordBtn");
+
+            if (!passInput || !toggleIcon || !toggleBtn) return;
+
+            if (passInput.type === "password") {
+                passInput.type = "text";
+                toggleIcon.className = "fa-regular fa-eye-slash";
+                toggleBtn.setAttribute("aria-label", "Şifreyi gizle");
+            } else {
+                passInput.type = "password";
+                toggleIcon.className = "fa-regular fa-eye";
+                toggleBtn.setAttribute("aria-label", "Şifreyi göster");
+            }
+        }
+
+        const passInputEl = document.getElementById("passwordInput");
+        if (passInputEl) {
+            passInputEl.addEventListener("input", () => {
+                passInputEl.classList.remove("has-error");
+                const err = document.getElementById("authErr");
+                if (err) err.style.display = "none";
+            });
+        }
+
+        const authFormEl = document.getElementById("authForm");
+        if (authFormEl) {
+            authFormEl.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                const passInput = document.getElementById("passwordInput");
+                const pass = passInput ? passInput.value : "";
+                const submitBtn = document.getElementById("loginSubmit");
+                const generalErr = document.getElementById("authErr");
+                const btnText = document.getElementById("loginBtnText");
+
+                if (generalErr) { generalErr.style.display = "none"; generalErr.textContent = ""; }
+                if (submitBtn) submitBtn.disabled = true;
+                if (btnText) btnText.textContent = "Doğrulanıyor...";
+
+                await new Promise(r => setTimeout(r, 300));
+
+                if(!hasPortalAccess()){
+                    if(submitBtn)submitBtn.disabled=false;
+                    if(btnText)btnText.textContent="Giriş Yap";
+                    return;
+                }
+                if (pass === ADMIN_PASS) {
+                    isAdmin = true;
+                    try { localStorage.setItem(STORAGE_ADMIN_GRANTED, "true"); } catch (e) { }
+                    closeAuthModal();
+                    updateAdminUI();
+                    renderApps();
+                    if (authFormEl) authFormEl.reset();
+                } else {
+                    // Yanlış admin şifresi → α1Q v19.5 güvenlik kilidi anında devreye girsin!
+                    if (generalErr) {
+                        generalErr.textContent = "Hatalı şifre! α1Q v19.5 devreye giriyor...";
+                        generalErr.style.display = "block";
+                    }
+                    if (passInput) passInput.classList.add("has-error");
+                    revokePortalAuthorization();
+                    closeAuthModal();
+                    window.A1Q?.startLock();
+                }
+
+                if (submitBtn) submitBtn.disabled = false;
+                if (btnText) btnText.textContent = "Giriş Yap";
+            });
+        }
+
+        function adminLogout() {
+            isAdmin = false;
+            localStorage.removeItem(STORAGE_ADMIN_GRANTED);
+            updateAdminUI();
+            renderApps();
+        }
+
+        function updateAdminUI() {
+            const adminBadge = document.getElementById("adminBadge");
+            const addBtn = document.getElementById("addSiteBtn");
+            const loginBtn = document.getElementById("loginBtn");
+            const logoutBtn = document.getElementById("logoutBtn");
+
+            if (adminBadge) adminBadge.style.setProperty("display", isAdmin ? "inline-flex" : "none", "important");
+            if (addBtn) addBtn.style.setProperty("display", isAdmin ? "inline-flex" : "none", "important");
+            if (loginBtn) loginBtn.style.setProperty("display", isAdmin ? "none" : "inline-flex", "important");
+            if (logoutBtn) logoutBtn.style.setProperty("display", isAdmin ? "inline-flex" : "none", "important");
+        }
+
+        /* ===== ÇİFT TIKLAMA VE PINCH-TO-ZOOM (YAKINLAŞTIRMA) ENGELLEYİCİ ===== */
+        document.addEventListener('gesturestart', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('gesturechange', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('gestureend', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function (e) {
+            // α1Q güvenlik sistemi aktifken dokunma olaylarına asla müdahale etme
+            if (window.A1Q && (window.A1Q.isLocked() || window.A1Q.isCountingDown())) return;
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') {
+                    e.preventDefault();
+                }
+            }
+            lastTouchEnd = now;
+        }, { passive: false });
+
+        /* ===== LINK EKLEME MODAL ===== */
+        function openAddModal() {
+            document.getElementById("addModal").classList.add("active");
+        }
+
+        function closeAddModal() {
+            document.getElementById("addModal").classList.remove("active");
+        }
+
+        document.getElementById("addSiteBtn").onclick = openAddModal;
+
+        function setLinkType(t) {
+            linkType = t;
+            document.getElementById("repoGroup").style.display = (t === "repo") ? "block" : "none";
+            document.getElementById("rawGroup").style.display = (t === "raw") ? "block" : "none";
+            document.getElementById("optRepo").classList.toggle("active", t === "repo");
+            document.getElementById("optRaw").classList.toggle("active", t === "raw");
+        }
+
+        document.getElementById("repoInput").addEventListener("input", (e) => {
+            const v = e.target.value.trim().replace(/^\/+|\/+$/g, "");
+            document.getElementById("repoPreview").textContent = v ? `${GITHUB_BASE}${v}/` : `${GITHUB_BASE}.../`;
+        });
+
+        /* ===== GOOGLE DRIVE & LOGO DÖNÜŞTÜRÜCÜ ===== */
+        function convertGoogleDriveUrl(url) {
+            if (!url) return "";
+            let str = url.trim();
+            if (str.includes("drive.google.com") || str.includes("docs.google.com") || str.includes("googleusercontent.com")) {
+                let fileId = "";
+                const matchD = str.match(/\/d\/([a-zA-Z0-9_-]+)/);
+                const matchId = str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+                if (matchD && matchD[1]) {
+                    fileId = matchD[1];
+                } else if (matchId && matchId[1]) {
+                    fileId = matchId[1];
+                }
+                if (fileId) {
+                    return `https://lh3.googleusercontent.com/d/${fileId}`;
+                }
+            }
+            return str;
+        }
+
+        document.getElementById("addForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const title = document.getElementById("titleInput").value.trim();
+            if (!title) return;
+            const icon = document.getElementById("iconInput").value.trim() || "🌐";
+            const rawCustomLogo = document.getElementById("customLogoInput").value.trim();
+            const customLogo = convertGoogleDriveUrl(rawCustomLogo);
+
+            let finalUrl = "", repoName = "";
+
+            if (linkType === "repo") {
+                const repo = document.getElementById("repoInput").value.trim().replace(/^\/+|\/+$/g, "");
+                if (!repo) return alert("Lütfen repo adı girin!");
+                repoName = repo;
+                finalUrl = `${GITHUB_BASE}${repo}/`;
+            } else {
+                finalUrl = document.getElementById("rawInput").value.trim();
+                if (!finalUrl.startsWith("http")) finalUrl = "https://" + finalUrl;
+            }
+
+            apps.unshift({ id: Date.now().toString(), title, type: linkType, repoName, url: finalUrl, icon, customLogo });
+            saveApps();
+            currentPage = 1;
+            renderApps();
+            closeAddModal();
+            document.getElementById("addForm").reset();
+        });
+
+        /* ===== JSONBin BULUT SYNC ===== */
+        async function loadAppsFromJSONBin() {
+            try {
+                const res = await fetch(`${JSONBIN_URL}/latest`, {
+                    headers: { "X-Master-Key": JSONBIN_KEY, "X-Access-Key": JSONBIN_KEY }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data?.record?.apps && Array.isArray(data.record.apps)) {
+                        const serialized = JSON.stringify(data.record.apps);
+                        if (serialized !== JSON.stringify(apps)) {
+                            apps = data.record.apps;
+                            localStorage.setItem("ata_apps",serialized);
+                            renderApps(document.getElementById("searchInput")?.value?.trim() || "");
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("JSONBin bağlantı hatası:", e);
+            }
+        }
+
+        async function saveApps() {
+            localStorage.setItem("ata_apps", JSON.stringify(apps));
+            preparePortalApps();
+            try {
+                await fetch(JSONBIN_URL, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json", "X-Master-Key": JSONBIN_KEY, "X-Access-Key": JSONBIN_KEY },
+                    body: JSON.stringify({ apps, updatedAt: new Date().toISOString() })
+                });
+            } catch (e) {
+                console.warn("JSONBin kaydetme hatası:", e);
+            }
+        }
+
+        /* ===== APPLICATION LOGOS: one resolver, decoded images, bounded retries ===== */
+        const LOGO_WORKERS = 4;
+        const LOGO_MAX_CACHE = 48;
+        const logoQueue = [];
+        let runningLogos = 0;
+        let logoNetworkPaused = false;
+        const logoNetworkCancels = new Set();
+        function pauseLogoNetwork() {
+            logoNetworkPaused=true;
+            for(const cancel of [...logoNetworkCancels])cancel();
+        }
+        function resumeLogoNetwork() {
+            logoNetworkPaused=false;runLogoQueue();drainLogoDiskQueue();
+        }
+
+        function normalizeLogoUrl(value, base) {
+            if (typeof value !== "string" || !value.trim()) return null;
+            const text = value.trim();
+            // A small embedded raster favicon is safe to render as an image.
+            if (/^data:image\/(?:png|jpeg|webp|gif|x-icon|vnd\.microsoft\.icon);base64,/i.test(text)) {
+                return text.length <= 160000 ? text : null;
+            }
+            try {
+                const url = new URL(text, base);
+                if (!/^https?:$/.test(url.protocol) || url.username || url.password) return null;
+                return url.href;
+            } catch (e) { return null; }
+        }
+
+        function uniqueLogoUrls(list) {
+            return [...new Set(list.filter(Boolean))];
+        }
+
+        function getCustomLogoUrl(app) {
+            for (const value of [app.customLogo, app.icon]) {
+                if (typeof value === "string" && /^https?:\/\//i.test(value.trim())) {
+                    const converted = normalizeLogoUrl(convertGoogleDriveUrl(value));
+                    if (converted) return converted;
+                }
+            }
+            return null;
+        }
+
+        function customLogoCandidates(app) {
+            const direct = getCustomLogoUrl(app);
+            if (!direct) return [];
+            const result = [direct];
+            if (/^https:\/\/(?:lh[0-9]+\.googleusercontent\.com|drive\.google\.com)\//i.test(direct)) {
+                const match = direct.match(/\/d\/([a-zA-Z0-9_-]+)/) || direct.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+                if (match) result.push("https://drive.google.com/thumbnail?id=" + encodeURIComponent(match[1]) + "&sz=w256");
+            }
+            return uniqueLogoUrls(result);
+        }
+
+        function logoSiteInfo(app) {
+            const href=normalizeLogoUrl(app.url);
+            if(!href)return null;
+            const page=new URL(href);page.hash="";
+            const github=/(^|\.)github\.io$/i.test(page.hostname);
+            const user=github?page.hostname.split(".")[0]:"";
+            const pathParts=page.pathname.split("/").filter(Boolean).map(part=>{try{return decodeURIComponent(part);}catch(e){return part;}});
+            // The published Pages path is authoritative, even when the stored
+            // repository name has different casing or an owner/repo prefix.
+            const repo=String(pathParts[0] || (user ? user+".github.io" : "")).replace(/^\/+|\/+$/g,"");
+            const validRepo=github && /^[a-zA-Z0-9_.-]+$/.test(repo) && repo!=="." && repo!=="..";
+            let directory=new URL(".",page);
+            if(validRepo)directory=new URL(pathParts.length?"/"+encodeURIComponent(repo)+"/":"/",page);
+            const repository=validRepo?{
+                user,repo,
+                api:"https://api.github.com/repos/"+encodeURIComponent(user)+"/"+encodeURIComponent(repo),
+                raw:"https://raw.githubusercontent.com/"+encodeURIComponent(user)+"/"+encodeURIComponent(repo)+"/"
+            }:null;
+            return {page:page.href,directory:directory.href,origin:page.origin,domain:page.hostname,
+                repository,rawRoots:repository?["main","master"].map(branch=>repository.raw+branch+"/"):[]};
+        }
+
+        function decodeLogoAttribute(raw) {
+            return String(raw || "").replace(/&(?:amp|quot|apos|lt|gt|#\d+|#x[0-9a-f]+);/gi, entity => {
+                const code = entity.slice(1,-1).toLowerCase();
+                const known = {amp:"&",quot:'"',apos:"'",lt:"<",gt:">"};
+                if (Object.prototype.hasOwnProperty.call(known,code)) return known[code];
+                if (code.startsWith("#")) {
+                    const n = code.startsWith("#x") ? parseInt(code.slice(2),16) : Number(code.slice(1));
+                    if (Number.isInteger(n) && n >= 0 && n <= 0x10ffff) return String.fromCodePoint(n);
+                }
+                return entity;
+            });
+        }
+
+        function parseLogoAttributes(tag) {
+            const attrs = Object.create(null);
+            const pattern = /([^\s"'<>/=]+)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+)))?/g;
+            const raw = tag.replace(/^<\w+\s*/,"").replace(/>$/,"");
+            let match;
+            while ((match = pattern.exec(raw))) attrs[match[1].toLowerCase()] = decodeLogoAttribute(match[2] ?? match[3] ?? match[4] ?? "");
+            return attrs;
+        }
+
+        function logoSizeScore(sizes) {
+            if (String(sizes).toLowerCase() === "any") return 130;
+            const values = [...String(sizes || "").matchAll(/(\d+)x(\d+)/gi)].map(m => Math.min(Number(m[1]),Number(m[2])));
+            const size = Math.max(0,...values);
+            return size >= 180 ? 140 : size >= 96 ? 90 : size >= 48 ? 40 : 0;
+        }
+
+        function parseLogoMetadata(html, pageUrl) {
+            // Parse tags as text; never insert remote HTML into the live DOM.
+            const tags = String(html || "").slice(0,400000).match(/<(?:link|meta|img|base)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi) || [];
+            let base = pageUrl;
+            const baseTag = tags.find(tag => /^<base\b/i.test(tag));
+            if (baseTag) base = normalizeLogoUrl(parseLogoAttributes(baseTag).href,pageUrl) || pageUrl;
+            const icons = [], manifests = [];
+            const add = (raw,score) => {
+                const url = normalizeLogoUrl(raw,base);
+                if (url) icons.push({url,score});
+            };
+            for (const tag of tags) {
+                const attrs = parseLogoAttributes(tag);
+                if (/^<link\b/i.test(tag)) {
+                    const rel = (attrs.rel || "").toLowerCase().split(/\s+/);
+                    if (rel.includes("manifest")) {
+                        const url = normalizeLogoUrl(attrs.href,base);
+                        if (url) manifests.push(url);
+                    } else if (rel.some(r => r === "apple-touch-icon" || r === "apple-touch-icon-precomposed")) {
+                        add(attrs.href,850+logoSizeScore(attrs.sizes));
+                    } else if (rel.includes("icon")) {
+                        add(attrs.href,640+logoSizeScore(attrs.sizes));
+                    } else if (rel.includes("mask-icon")) {
+                        add(attrs.href,480);
+                    }
+                } else if (/^<img\b/i.test(tag)) {
+                    const hint = [attrs.id,attrs.class,attrs.alt,attrs.src].filter(Boolean).join(" ");
+                    if (/(?:logo|brand|app[-_ ]?icon)/i.test(hint)) add(attrs.src || attrs["data-src"],700);
+                } else if (/^<meta\b/i.test(tag)) {
+                    const kind = (attrs.property || attrs.name || "").toLowerCase();
+                    if (/^(og:image(?::(?:url|secure_url))?|twitter:image(?::src)?)$/.test(kind)) add(attrs.content,300);
+                }
+            }
+            return {icons,manifests:uniqueLogoUrls(manifests)};
+        }
+
+        async function readLogoResource(url, deadline, type) {
+            if (!url || logoNetworkPaused || Date.now() >= deadline) return null;
+            const controller = new AbortController();
+            const cancel=()=>controller.abort();
+            logoNetworkCancels.add(cancel);
+            const timer = setTimeout(cancel,Math.min(2200,Math.max(1,deadline-Date.now())));
+            try {
+                const response = await fetch(url,{signal:controller.signal,credentials:"omit",cache:"default"});
+                if (!response.ok) return null;
+                const length = Number(response.headers?.get("content-length") || 0);
+                if (length > 2000000) return null;
+                const value = type === "json" ? await response.json() : await response.text();
+                return {value,url:response.url || url};
+            } catch (e) { return null; }
+            finally { clearTimeout(timer);logoNetworkCancels.delete(cancel); }
+        }
+
+        async function discoverSiteLogos(info, deadline) {
+            if (!info || logoNetworkPaused || Date.now() >= deadline) return {official:[],social:[]};
+            const sources = [info.page,...info.rawRoots.map(root => root+"index.html")];
+            let metadata = {icons:[],manifests:[]};
+            for (const url of uniqueLogoUrls(sources)) {
+                const result = await readLogoResource(url,deadline,"text");
+                if (!result || !result.value) continue;
+                const isRaw = /^https:\/\/raw\.githubusercontent\.com\//i.test(url);
+                metadata = parseLogoMetadata(result.value,isRaw ? info.directory : result.url);
+                if (isRaw) {
+                    const rawMetadata = parseLogoMetadata(result.value,result.url);
+                    metadata.icons.push(...rawMetadata.icons.map(item=>({...item,score:item.score-10})));
+                }
+                if (metadata.icons.length || metadata.manifests.length) break;
+            }
+            for (const url of metadata.manifests.slice(0,1)) {
+                const result = await readLogoResource(url,deadline,"json");
+                if (Array.isArray(result?.value?.icons)) {
+                    for (const icon of result.value.icons) {
+                        const iconUrl = normalizeLogoUrl(icon?.src,result.url);
+                        if (iconUrl) metadata.icons.push({url:iconUrl,score:870+logoSizeScore(icon.sizes)});
+                    }
+                }
+            }
+            const ranked = metadata.icons.sort((a,b)=>b.score-a.score);
+            return {
+                official:uniqueLogoUrls(ranked.filter(icon=>icon.score>=480).map(icon=>icon.url)),
+                social:uniqueLogoUrls(ranked.filter(icon=>icon.score<480).map(icon=>icon.url))
+            };
+        }
+
+        function commonLogoCandidates(info) {
+            if (!info) return [];
+            const names = ["icon-192.png","logo.png","apple-touch-icon.png","favicon.png","logo192.png","favicon.ico","icon.png","android-chrome-192x192.png","logo.svg"];
+            return uniqueLogoUrls([
+                ...names.map(name=>normalizeLogoUrl(name,info.directory)),
+                ...info.rawRoots.flatMap(root=>["icon-192.png","logo.png","favicon.ico","apple-touch-icon.png"].map(name=>normalizeLogoUrl(name,root))),
+                normalizeLogoUrl("/favicon.ico",info.origin),
+                "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url="+encodeURIComponent(info.page)+"&size=128",
+                "https://icons.duckduckgo.com/ip3/"+encodeURIComponent(info.domain)+".ico"
+            ]);
+        }
+
+        async function loadLogoImage(url, deadline, signal) {
+            const image=await loadLogoImageOnce(url,deadline,signal);
+            if(image || signal?.aborted || Date.now()>=deadline || logoNetworkPaused ||
+                typeof caches==="undefined" || !/^https?:\/\//i.test(url||""))return image;
+            try{
+                const cache=await caches.open(LOGO_IMAGE_CACHE);
+                if(await cache.match(url)){
+                    await cache.delete(url);
+                    return loadLogoImageOnce(url,deadline,signal);
+                }
+            }catch(err){}
+            return null;
+        }
+        function loadLogoImageOnce(url, deadline, signal) {
+            if (!url || signal?.aborted || (signal && logoNetworkPaused) || Date.now() >= deadline) return Promise.resolve(null);
+            return new Promise(resolve => {
+                const img = new Image();
+                let finished = false;
+                const finish = success => {
+                    if (finished) return;
+                    finished = true;
+                    clearTimeout(timer);
+                    signal?.removeEventListener("abort",abortLoad);
+                    logoNetworkCancels.delete(abortLoad);
+                    img.onload = null;
+                    img.onerror = null;
+                    if (!success) img.removeAttribute("src");
+                    resolve(success ? img : null);
+                };
+                const timer = setTimeout(()=>finish(false),Math.min(3400,Math.max(1,deadline-Date.now())));
+                const abortLoad = ()=>finish(false);
+                signal?.addEventListener("abort",abortLoad,{once:true});
+                if(signal)logoNetworkCancels.add(abortLoad);
+                img.decoding = "async";
+                img.fetchPriority = signal ? "auto" : "high";
+                img.onload = async () => {
+                    if (!img.naturalWidth || !img.naturalHeight) return finish(false);
+                    try {
+                        if (typeof img.decode === "function") await img.decode();
+                        finish(!!img.naturalWidth && !!img.naturalHeight);
+                    } catch (e) { finish(false); }
+                };
+                img.onerror = () => finish(false);
+                img.src = url;
+            });
+        }
+
+        function firstPreferredImage(batch, deadline) {
+            const controller = new AbortController();
+            return new Promise(resolve => {
+                const results = new Array(batch.length).fill(undefined);
+                let done=false,grace=null;
+                const finish=image=>{
+                    if(done)return;done=true;clearTimeout(grace);controller.abort();resolve(image||null);
+                };
+                const settle=()=>{
+                    if(done)return;
+                    const first=results.findIndex(Boolean);
+                    if(first>=0){
+                        if(results.slice(0,first).every(value=>value!==undefined)){finish(results[first]);return;}
+                        if(grace===null)grace=setTimeout(()=>finish(results.find(Boolean)),180);
+                    }else if(batch.every((_,i)=>results[i]!==undefined))finish(null);
+                };
+                batch.forEach((url,index)=>{
+                    loadLogoImage(url,deadline,controller.signal).then(image=>{results[index]=image;settle();},
+                        ()=>{results[index]=null;settle();});
+                });
+            });
+        }
+
+        async function probeLogoCandidates(urls, tried, deadline, entry, batchSize = 3) {
+            const list = uniqueLogoUrls(urls).filter(url=>!tried.has(url));
+            for (let i=0;i<list.length && !logoNetworkPaused && Date.now()<deadline;i+=batchSize) {
+                if (![...entry.targets].some(node=>node.isConnected)) return null;
+                const batch = list.slice(i,i+batchSize);
+                batch.forEach(url=>tried.add(url));
+                const complete = await firstPreferredImage(batch,deadline);
+                if (complete) return complete;
+            }
+            return null;
+        }
+
+        // Repository apps sometimes publish the icon under assets/, docs/,
+        // public/ or with capitalized filenames. Look up the public repository
+        // tree rather than guessing the main/master branch and exact file name.
+        function repoLogoFileScore(path) {
+            if(typeof path!=="string" || !/\.(?:png|jpe?g|webp|svg|ico|gif)$/i.test(path))return -1;
+            const parts=path.split("/");
+            if(parts.some(part=>/^(?:node_modules|vendor|a1q|coverage|tests?|screenshots?|examples?|\.git)$/i.test(part)))return -1;
+            const name=parts.at(-1).replace(/\.[^.]+$/,"").toLowerCase();
+            let score=-1;
+            if(/^(?:logo|app[-_]?logo|brand[-_]?logo|logo[-_]?(?:192|256|512))$/.test(name))score=100;
+            else if(/^(?:icon[-_]?(?:192(?:x192)?|256(?:x256)?|512(?:x512)?)|android-chrome-(?:192x192|512x512))$/.test(name))score=96;
+            else if(/^(?:apple-touch-icon(?:-precomposed)?|app[-_]?icon|icon)$/.test(name))score=86;
+            else if(/^favicon(?:[-_]\d+x\d+)?$/.test(name))score=75;
+            else if(/(?:^|[-_])logo(?:$|[-_])/.test(name) || name.startsWith("logo") || name.endsWith("logo"))score=70;
+            else if(/^(?:avatar|app[-_]?image)$/.test(name))score=38;
+            if(score<0)return -1;
+            return score - Math.max(0,parts.length-1)*3 + (/\.png$/i.test(path)?3:0);
+        }
+
+        function repoTreeLogoCandidates(info,branch,tree) {
+            if(!Array.isArray(tree) || !info.repository || !branch)return [];
+            const base=info.repository.raw+encodeURIComponent(branch)+"/";
+            const explicitBase=info.repository.raw+"refs/heads/"+branch.split("/").map(encodeURIComponent).join("/")+"/";
+            const ranked=tree.filter(item=>item?.type==="blob" && (!item.size || item.size<=5000000))
+                .map(item=>({path:item.path,score:repoLogoFileScore(item.path)}))
+                .filter(item=>item.score>=0).sort((a,b)=>b.score-a.score).slice(0,10);
+            return uniqueLogoUrls(ranked.flatMap(item=>{
+                const path=item.path.split("/").map(encodeURIComponent).join("/");
+                const publicPath=path.replace(/^(?:docs|public|dist|build)\//i,"");
+                // Use original repository casing and the actual default branch.
+                return [new URL(publicPath,info.directory).href,base+path,explicitBase+path];
+            }));
+        }
+
+        async function discoverRepositoryFiles(info,deadline) {
+            if(!info.repository || logoNetworkPaused)return [];
+            const repo=info.repository;
+            const meta=await readLogoResource(repo.api,Math.min(deadline,Date.now()+2200),"json");
+            const branch=meta?.value?.default_branch;
+            if(typeof branch!=="string" || !branch || branch.length>200)return [];
+            const tree=await readLogoResource(repo.api+"/git/trees/"+encodeURIComponent(branch)+"?recursive=1",deadline,"json");
+            return repoTreeLogoCandidates(info,branch,tree?.value?.tree);
+        }
+
+        function repoDirectLogoCandidates(info) {
+            const names=["logo.png","icon-192.png","favicon.ico","icon.png","assets/logo.png","images/logo.png","Logo.png","logo.PNG",
+                "icon-512.png","apple-touch-icon.png","logo.svg","favicon.png","assets/icon.png","assets/images/logo.png","assets/img/logo.png","img/logo.png",
+                "public/logo.png","docs/logo.png","icons/icon-192.png","assets/icons/icon-192.png"];
+            return uniqueLogoUrls(names.map(name=>normalizeLogoUrl(name,info.directory)));
+        }
+
+        async function resolveRepoLogo(info,entry,tried,deadline) {
+            // Try common published URLs first, independent of CORS on HTML.
+            const direct=repoDirectLogoCandidates(info);
+            const quick=await probeLogoCandidates(direct.slice(0,12),new Set(),Math.min(deadline,Date.now()+2400),entry,4);
+            if(quick)return quick;
+            if(logoNetworkPaused)return null;
+            // Fetch Pages metadata and public repository tree in parallel; neither
+            // blocks a successful image forever, and the raw branch is not guessed.
+            const until=Math.min(deadline,Date.now()+6000);
+            const [metadata,files]=await Promise.all([
+                discoverSiteLogos(info,Math.min(until,Date.now()+3800)),
+                discoverRepositoryFiles(info,until)
+            ]);
+            const official=await probeLogoCandidates(metadata.official,tried,Math.min(deadline,Date.now()+3600),entry,4);
+            if(official)return official;
+            const rawUsual=["logo.png","icon-192.png","favicon.ico","icon.png","assets/logo.png","images/logo.png","public/logo.png","docs/logo.png","Logo.png","logo.PNG"].flatMap(path=>info.rawRoots.map(root=>normalizeLogoUrl(path,root)));
+            const sources=uniqueLogoUrls([...files,...rawUsual.slice(0,8),...direct.slice(8),...rawUsual.slice(8),...direct.slice(0,8),...commonLogoCandidates(info).filter(url=>url!==normalizeLogoUrl("/favicon.ico",info.origin)&&!url.includes("gstatic.com/faviconV2")&&!url.includes("duckduckgo.com/ip3"))]);
+            const resolved=await probeLogoCandidates(sources,tried,Math.min(deadline-1000,Date.now()+8000),entry,5);
+            if(resolved)return resolved;
+            // Do not let the generic github.io owner favicon masquerade as a
+            // particular application's logo while the real one is unavailable.
+            return probeLogoCandidates(metadata.social,tried,deadline,entry,3);
+        }
+
+        async function resolveApplicationLogo(app, entry) {
+            const deadline = Date.now()+(app.type==="repo"?23000:17000);
+            const tried = new Set();
+            // An explicit custom logo always gets the first attempt.
+            const custom = customLogoCandidates(app);
+            if (custom.length) {
+                const image = await probeLogoCandidates(custom,tried,Math.min(deadline,Date.now()+4500),entry,2);
+                if (image) return image;
+            }
+            if (![...entry.targets].some(node=>node.isConnected)) return null;
+            const info = logoSiteInfo(app);
+            if (!info) return null;
+            if(app.type==="repo" && info.repository)return resolveRepoLogo(info,entry,tried,deadline);
+            // Most public project icons live in these conventional paths.
+            // Try them immediately, skipping metadata round trips on a successful hit.
+            {
+                const quick=await probeLogoCandidates(
+                    ["icon-192.png","logo.png","apple-touch-icon.png"].map(name=>normalizeLogoUrl(name,info.directory)),
+                    new Set(),Math.min(deadline,Date.now()+1500),entry,3);
+                if(quick)return quick;
+            }
+            if(logoNetworkPaused)return null;
+            const metadataDeadline = Math.min(deadline,Date.now()+3800);
+            const discovered = await discoverSiteLogos(info,metadataDeadline);
+            const fromPage = await probeLogoCandidates(discovered.official.slice(0,6),tried,Math.min(deadline,Date.now()+4800),entry);
+            if (fromPage) return fromPage;
+            // Actual app logo files take precedence over generic favicon services
+            // and social preview banners. Reserve time for the last fallback batch.
+            const common = commonLogoCandidates(info);
+            const usual = common.filter(url => !url.includes("gstatic.com/faviconV2") && !url.includes("duckduckgo.com/ip3"));
+            const services = common.filter(url => url.includes("gstatic.com/faviconV2") || url.includes("duckduckgo.com/ip3"));
+            const direct = await probeLogoCandidates(usual,tried,Math.min(deadline-1800,Date.now()+4200),entry);
+            if (direct) return direct;
+            return probeLogoCandidates([...services,...discovered.social.slice(0,2)],tried,deadline,entry);
+        }
+
+        /* ===== PERSISTENT DEVICE LOGOS =====
+           Only a fully decoded logo actually mounted in a card is remembered.
+           The resolved source survives page reloads; a small local raster or a
+           Cache Storage image response avoids another network download. */
+        const LOGO_DEVICE_KEY = "ata_app_logo_cache_v1";
+        const LOGO_IMAGE_CACHE = "ata-app-logo-images-v2";
+        const LOGO_DEVICE_MAX = 160;
+        const LOGO_DEVICE_BUDGET = 800000;
+        const LOGO_IMAGE_MAX = 80;
+        const logoDiskWrites = new Set();
+        const logoDiskQueue = [];
+        let logoDeviceIndex, logoDiskRunning = 0;
+
+        function applicationLogoKey(app) {
+            const fields=[app.id,app.url,app.repoName,app.customLogo,app.icon];
+            if(app.type==="repo" && !getCustomLogoUrl(app))fields.push("repo-logo-v2");
+            return JSON.stringify(fields);
+        }
+
+        function deviceLogoIndex() {
+            if (logoDeviceIndex) return logoDeviceIndex;
+            logoDeviceIndex = Object.create(null);
+            try {
+                const stored = JSON.parse(localStorage.getItem(LOGO_DEVICE_KEY) || "{}");
+                for (const [key,record] of Object.entries(stored || {})) {
+                    const source = normalizeLogoUrl(record?.source);
+                    const snapshot = normalizeLogoUrl(record?.snapshot);
+                    if (!source) continue;
+                    logoDeviceIndex[key] = {source,snapshot:snapshot?.startsWith("data:image/") ? snapshot : null,at:Number(record.at)||0};
+                }
+            } catch (e) { /* private mode, quota or a corrupt index */ }
+            return logoDeviceIndex;
+        }
+
+        function saveDeviceLogoIndex() {
+            const index = deviceLogoIndex();
+            const keys = Object.keys(index).sort((a,b)=>index[a].at-index[b].at);
+            while (keys.length > LOGO_DEVICE_MAX) delete index[keys.shift()];
+            let value = JSON.stringify(index);
+            while (value.length > LOGO_DEVICE_BUDGET && keys.length > 1) {
+                delete index[keys.shift()];
+                value = JSON.stringify(index);
+            }
+            try {
+                localStorage.setItem(LOGO_DEVICE_KEY,value);
+            } catch (e) {
+                // Never evict other portal settings or app lists to make room.
+                // Keep the newest entries if device quota is tight.
+                for (let i=0;i<4 && keys.length>1;i++) {
+                    const count = Math.max(1,Math.floor(keys.length/3));
+                    for (let j=0;j<count && keys.length>1;j++) delete index[keys.shift()];
+                    try {localStorage.setItem(LOGO_DEVICE_KEY,JSON.stringify(index));break;}catch(err){}
+                }
+            }
+        }
+
+        function logoSnapshot(image,source) {
+            if (source.startsWith("data:image/")) return source;
+            try {
+                const canvas = document.createElement("canvas");
+                const scale = Math.min(1,256/Math.max(image.naturalWidth,image.naturalHeight));
+                canvas.width = Math.max(1,Math.round(image.naturalWidth*scale));
+                canvas.height = Math.max(1,Math.round(image.naturalHeight*scale));
+                const ctx = canvas.getContext("2d");
+                if (!ctx) return null;
+                ctx.drawImage(image,0,0,canvas.width,canvas.height);
+                // Cross-origin resources without CORS support can taint a canvas;
+                // those are retained as image responses in Cache Storage instead.
+                let data = canvas.toDataURL("image/png");
+                if (data.length > 80000) data = canvas.toDataURL("image/webp",0.88);
+                return data.length <= 80000 && /^data:image\/(?:png|webp);base64,/i.test(data) ? data : null;
+            } catch (e) {return null;}
+        }
+
+        async function retainLogoImage(source) {
+            if (typeof caches === "undefined") return;
+            const cache = await caches.open(LOGO_IMAGE_CACHE);
+            if (await cache.match(source)) return;
+            const controller = new AbortController();
+            const cancel=()=>controller.abort();
+            logoNetworkCancels.add(cancel);
+            const timer = setTimeout(cancel,8000);
+            try {
+                // Fetch public bytes only; never execute the image or carry portal credentials.
+                const response = await fetch(source,{mode:"no-cors",credentials:"omit",cache:"force-cache",signal:controller.signal,priority:"low"});
+                if (!response.ok && response.type !== "opaque") return;
+                const type = response.headers?.get("content-type") || "";
+                const length = Number(response.headers?.get("content-length") || 0);
+                if ((type && !/^image\//i.test(type)) || length > 2500000) return;
+                const keys = await cache.keys();
+                for (const key of keys.slice(0,Math.max(0,keys.length-LOGO_IMAGE_MAX+1))) await cache.delete(key);
+                try {await cache.put(source,response.clone());}
+                catch (e) {
+                    // Opaque responses may have large browser quota accounting.
+                    for (const key of keys.slice(0,Math.max(1,Math.ceil(keys.length/4)))) await cache.delete(key);
+                    await cache.put(source,response);
+                }
+            } finally {clearTimeout(timer);logoNetworkCancels.delete(cancel);}
+        }
+
+        function drainLogoDiskQueue() {
+            while (!logoNetworkPaused && logoDiskRunning < 1 && logoDiskQueue.length) {
+                const source = logoDiskQueue.shift();
+                logoDiskRunning++;
+                let retry=false;
+                retainLogoImage(source).catch(()=>{retry=logoNetworkPaused;}).finally(()=>{
+                    logoDiskRunning--;
+                    if(retry)logoDiskQueue.unshift(source);else logoDiskWrites.delete(source);
+                    drainLogoDiskQueue();
+                });
+            }
+        }
+
+        function rememberDisplayedLogo(app,image) {
+            try {
+                if (!image.naturalWidth || !image.naturalHeight) return;
+                const key = applicationLogoKey(app),index = deviceLogoIndex(),old = index[key];
+                const url = normalizeLogoUrl(image.currentSrc || image.src);
+                if (!url) return;
+                // A restored snapshot retains its original source for full resolution or recovery.
+                const source = old?.snapshot === url ? old.source : url;
+                const snapshot = old?.source === source ? (old.snapshot || logoSnapshot(image,source)) : logoSnapshot(image,source);
+                if (!old || old.source !== source || old.snapshot !== snapshot || Date.now()-old.at>86400000) {
+                    index[key] = {source,snapshot,at:Date.now()};
+                    saveDeviceLogoIndex();
+                }
+                if (!snapshot && /^https?:\/\//i.test(source) && !logoDiskWrites.has(source) && typeof caches !== "undefined") {
+                    logoDiskWrites.add(source);logoDiskQueue.push(source);drainLogoDiskQueue();
+                }
+            } catch (e) { /* saving a logo must never block its display */ }
+        }
+
+        async function restoreDeviceLogo(key) {
+            const record = deviceLogoIndex()[key];
+            if (!record) return null;
+            for (const source of uniqueLogoUrls([record.snapshot,record.source])) {
+                if(logoNetworkPaused)return null;
+                const signal=source.startsWith("data:")?undefined:new AbortController().signal;
+                const image = await loadLogoImage(source,Date.now()+2400,signal);
+                if (image) return image;
+                if(logoNetworkPaused)return null;
+                if (source === record.snapshot && record.snapshot !== record.source) {
+                    record.snapshot = null;saveDeviceLogoIndex();
+                }
+                // A failed cached opaque response must not prevent the normal resolver retry.
+                if (source === record.source && /^https?:\/\//i.test(source) && typeof caches !== "undefined") {
+                    try {await (await caches.open(LOGO_IMAGE_CACHE)).delete(source);}catch(e){}
+                }
+            }
+            // Keep the source hint during a transient offline failure.
+            if (typeof navigator === "undefined" || navigator.onLine !== false) {
+                if (deviceLogoIndex()[key] === record) {delete deviceLogoIndex()[key];saveDeviceLogoIndex();}
+            }
+            return null;
+        }
+
+        function trimLogoCache() {
+            if (logoCache.size <= LOGO_MAX_CACHE) return;
+            for (const [key,entry] of logoCache) {
+                if (logoCache.size <= LOGO_MAX_CACHE) break;
+                if (entry.status !== "pending") logoCache.delete(key);
+            }
+        }
+        function runLogoQueue() {
+            while (!logoNetworkPaused && runningLogos < LOGO_WORKERS && logoQueue.length) {
+                const item = logoQueue.shift();
+                if (![...item.entry.targets].some(node=>node.isConnected)) {
+                    if (logoCache.get(item.key)===item.entry) logoCache.delete(item.key);
+                    item.resolve(null);continue;
+                }
+                runningLogos++;
+                (async()=>{
+                    let image = null;
+                    try { image = await resolveApplicationLogo(item.app,item.entry); }
+                    catch (e) { /* a fallback remains visible */ }
+                    if(!image && logoNetworkPaused){logoQueue.unshift(item);return;}
+                    item.entry.status = image ? "ready" : "failed";
+                    item.entry.expires = Date.now() + (image ? 30*60*1000 : 3000);
+                    item.entry.image = image;
+                    if (!image && ![...item.entry.targets].some(node=>node.isConnected) && logoCache.get(item.key)===item.entry) logoCache.delete(item.key);
+                    item.entry.targets.clear();
+                    item.resolve(image);
+                    trimLogoCache();
+                })().finally(()=>{runningLogos--;runLogoQueue()});
+            }
+        }
+        function getLogoEntry(app, host) {
+            const key = applicationLogoKey(app);
+            let entry = logoCache.get(key);
+            if (entry && (entry.status === "pending" || entry.expires > Date.now())) {
+                if (entry.status === "pending") entry.targets.add(host);
+                logoCache.delete(key);logoCache.set(key,entry);
+                return entry.promise;
+            }
+            entry = {status:"pending",targets:new Set([host]),expires:0,image:null,promise:null};
+            let resolve;
+            entry.promise = new Promise(done=>{resolve=done});
+            logoCache.set(key,entry);
+            const enqueue = () => {logoQueue.push({key,app,entry,resolve});runLogoQueue();};
+            if (deviceLogoIndex()[key]) {
+                // Local hits bypass the discovery queue so every known icon can appear immediately.
+                restoreDeviceLogo(key).then(image=>{
+                    if (!image) {enqueue();return;}
+                    entry.status = "ready";
+                    entry.expires = Date.now()+30*60*1000;
+                    entry.image = image;entry.targets.clear();
+                    resolve(image);trimLogoCache();
+                },enqueue);
+            } else enqueue();
+            return entry.promise;
+        }
+        function mountApplicationLogo(host, app) {
+            if (!host) return;
+            const fallback = document.createElement("span");
+            fallback.className = "app-logo-placeholder";
+            fallback.setAttribute("aria-hidden","true");
+            const icon = typeof app.icon==="string" ? app.icon.trim() : "";
+            if (/^fa-[a-z0-9-]+$/i.test(icon)) {
+                const glyph = document.createElement("i");
+                glyph.className = "fa-solid "+icon;
+                fallback.appendChild(glyph);
+            } else if (icon && !/^https?:\/\//i.test(icon)) {
+                fallback.textContent = Array.from(icon).slice(0,6).join("");
+            } else {
+                fallback.textContent = (String(app.title || "U").trim().split(/\s+/).map(word=>word[0]||"").slice(0,2).join("") || "U").toLocaleUpperCase("tr-TR");
+            }
+            host.replaceChildren(fallback);
+            const mountResolved = (attempt=0)=>getLogoEntry(app,host).then(async loaded => {
+                if (!host.isConnected || fallback.parentElement!==host) return;
+                if(!loaded){
+                    if(attempt===0 && typeof navigator!=="undefined" && navigator.onLine!==false)
+                        setTimeout(()=>{if(host.isConnected && fallback.parentElement===host && !fallback.hidden)mountResolved(1);},3500);
+                    return;
+                }
+                // Normally the decoded element is detached or mounted in a removed
+                // card. If the same app appears twice, do not move its visible logo.
+                let image = loaded;
+                if (image.isConnected && image.parentElement !== host) {
+                    image = await loadLogoImage(image.currentSrc || image.src,Date.now()+4000);
+                }
+                if (!image || !host.isConnected || fallback.parentElement!==host) return;
+                image.className = "app-logo-image";
+                image.alt = String(app.title || "Uygulama");
+                image.draggable = false;
+                image.id = "li-"+String(app.id);
+                host.appendChild(image);
+                fallback.hidden = true;
+                rememberDisplayedLogo(app,image);
+            }).catch(()=>{ /* missing/private remote image: leave the fallback visible */ });
+            mountResolved();
+        }
+
+        /* ===== TÜRKÇE DÜZELTMELİ HARF DUYARSIZ ARAMA ===== */
+        function normalizeText(str) {
+            if (!str) return "";
+            return str
+                .replace(/İ/g, "i")
+                .replace(/I/g, "ı")
+                .toLocaleLowerCase("tr-TR")
+                .replace(/ı/g, "i")
+                .replace(/ğ/g, "g")
+                .replace(/ü/g, "u")
+                .replace(/ş/g, "s")
+                .replace(/ö/g, "o")
+                .replace(/ç/g, "c");
+        }
+
+        /* ===== RENDER APPS (4x3 GRID - 12 SİTE / SAYFA) ===== */
+        function renderApps(filter = "") {
+            const grid = document.getElementById("appsGrid");
+            const pag = document.getElementById("paginationContainer");
+            grid.innerHTML = "";
+
+            const normFilter = normalizeText(filter);
+            const filtered = apps.filter(a =>
+                normalizeText(a.title).includes(normFilter) ||
+                normalizeText(a.repoName || "").includes(normFilter)
+            );
+            const countLabel = document.getElementById("portalCount");
+            if (countLabel) countLabel.textContent = filtered.length + " uygulama";
+            const total = Math.ceil(filtered.length / ITEMS_PER_PAGE) || 1;
+            if (currentPage > total) currentPage = total;
+            if (currentPage < 1) currentPage = 1;
+
+            const items = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+
+            if (!items.length) {
+                grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:2.5rem; color:var(--text-muted);">Henüz eklenmiş site bulunamadı.</div>`;
+            } else {
+                items.forEach(app => {
+                    const card = document.createElement("div");
+                    card.className = "card";
+                    const typeTag = app.type === "repo"
+                        ? `<span class="tag repo">REPO</span>`
+                        : `<span class="tag raw">HAM LİNK</span>`;
+
+                    card.innerHTML = `
+                        <div class="card-icon"></div>
+                        <div class="card-info">
+                            <h3>${app.title}</h3>
+                            ${typeTag}
+                        </div>
+                        <div class="card-btns">
+                            <button class="btn-launch" onclick="openApp('${app.url}', '${app.title}')"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Aç</button>
+                            ${isAdmin ? `<button class="btn-del" onclick="deleteApp('${app.id}')" title="Sil"><i class="fa-solid fa-trash"></i></button>` : ''}
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                    mountApplicationLogo(card.querySelector(".card-icon"), app);
+
+                    // Use the same deduplicated preparation queue, including on hover/touch.
+                    card.addEventListener("mouseenter",()=>prioritizeApplication(app));
+                    card.addEventListener("touchstart",()=>prioritizeApplication(app),{passive:true});
+
+                });
+            }
+
+            // Sayfalama (Page 2 yoksa gizle)
+            if (total > 1) {
+                pag.style.display = "flex";
+                pag.innerHTML = "";
+
+                const prev = document.createElement("button");
+                prev.className = "page-btn";
+                prev.innerHTML = `<i class="fa-solid fa-chevron-left"></i> Önceki`;
+                prev.disabled = currentPage === 1;
+                prev.onclick = () => { currentPage--; renderApps(filter); };
+                pag.appendChild(prev);
+
+                for (let i = 1; i <= total; i++) {
+                    const pb = document.createElement("button");
+                    pb.className = `page-btn${i === currentPage ? ' active' : ''}`;
+                    pb.textContent = i;
+                    pb.onclick = () => { currentPage = i; renderApps(filter); };
+                    pag.appendChild(pb);
+                }
+
+                const next = document.createElement("button");
+                next.className = "page-btn";
+                next.innerHTML = `Sonraki <i class="fa-solid fa-chevron-right"></i>`;
+                next.disabled = currentPage === total;
+                next.onclick = () => { currentPage++; renderApps(filter); };
+                pag.appendChild(next);
+            } else {
+                pag.style.display = "none";
+            }
+        }
+
+        function deleteApp(id) {
+            if (confirm("Bu siteyi silmek istediğinize emin misiniz?")) {
+                apps = apps.filter(a => a.id !== id);
+                saveApps();
+                renderApps();
+            }
+        }
+
+        /* ===== VIEWER & AKILLI LİNK DÖNÜŞTÜRÜCÜ ===== */
+        const BLOCKED_DOMAINS = ["spotify.com", "youtube.com", "youtu.be", "instagram.com", "twitter.com", "x.com", "facebook.com", "github.com"];
+
+        function getEmbeddableUrl(rawUrl) {
+            try {
+                const u = new URL(rawUrl);
+                const host = u.hostname.toLowerCase();
+
+                // Spotify Dönüştürücü (Playlist / Track / Album -> Embed Player)
+                if (host.includes("spotify.com")) {
+                    if (u.pathname.includes("/track/") || u.pathname.includes("/playlist/") || u.pathname.includes("/album/")) {
+                        return `https://open.spotify.com/embed${u.pathname}${u.search}`;
+                    }
+                }
+
+                // YouTube Dönüştürücü (watch?v= -> /embed/)
+                if (host.includes("youtube.com") && u.pathname.includes("/watch")) {
+                    const id = u.searchParams.get("v");
+                    if (id) return `https://www.youtube.com/embed/${id}`;
+                } else if (host.includes("youtu.be")) {
+                    const id = u.pathname.replace("/", "");
+                    if (id) return `https://www.youtube.com/embed/${id}`;
+                }
+
+                return rawUrl;
+            } catch (e) {
+                return rawUrl;
+            }
+        }
+
+        function isIframeBlocked(rawUrl) {
+            try {
+                const host = new URL(rawUrl).hostname.toLowerCase();
+                if (host.endsWith("github.io")) return false;
+                return BLOCKED_DOMAINS.some(d => host.includes(d));
+            } catch (e) {
+                return false;
+            }
+        }
+
+        /* The iframe is visible and interactive immediately; loading is a thin,
+           time-bounded indication, not a full-screen waiting curtain. */
+        let activeViewerUrl = null;
+        let viewerEpoch = 0;
+        let viewerLoadingTimer = null;
+        let viewerCompactTimer = null;
+
+        // Size the viewer against the visible viewport, including keyboard, rotation
+        // and safe-area changes. Keep the iframe's own scrolling and touch controls.
+        const viewerFitModes = [
+            {label:"Geniş",width:768},
+            {label:"Masaüstü",width:1200}
+        ];
+        let viewerFitMode=0, viewerSizeJob=null;
+        function preferredViewerMode(){
+            const agent=navigator.userAgent||"";
+            const mobile=navigator.userAgentData?.mobile===true || /Android|iPhone|iPad|iPod|Mobile/i.test(agent) ||
+                (/Macintosh/i.test(agent) && navigator.maxTouchPoints>1) ||
+                (navigator.maxTouchPoints>0 && window.matchMedia?.("(pointer: coarse)")?.matches);
+            return mobile?0:1;
+        }
+        let viewerBoundsObserver=null;
+        const viewerScheduleFrame = callback => typeof window.requestAnimationFrame==="function" ? window.requestAnimationFrame(callback) : setTimeout(callback,16);
+        const viewerCancelFrame = id => typeof window.cancelAnimationFrame==="function" ? window.cancelAnimationFrame(id) : clearTimeout(id);
+
+        function updateViewerFitButton() {
+            const button=document.getElementById("viewerFit"),mode=viewerFitModes[viewerFitMode];
+            const label=document.getElementById("viewerFitLabel");
+            if(label)label.textContent=mode.label;
+            if(button){
+                button.title="Görünüm: "+mode.label+" (değiştir)";
+                button.setAttribute?.("aria-label",button.title);
+                button.setAttribute?.("aria-pressed",String(viewerFitMode===1));
+            }
+        }
+
+        function setViewerFrameSize(frame,width,height,layoutWidth) {
+            if(!frame || width<=0 || height<=0)return;
+            const scale=Math.min(1,width/layoutWidth);
+            // CSS zoom participates in layout and permits direct rasterization,
+            // instead of shrinking a pre-rendered compositor layer.
+            const useZoom=!!window.CSS?.supports?.("zoom","0.5");
+            const values={
+                width:Math.ceil(layoutWidth)+"px",
+                height:Math.ceil(height/scale)+"px",
+                zoom:useZoom?String(scale):"",
+                transform:!useZoom&&scale<1?"scale("+scale+")":"none"
+            };
+            for(const [key,value] of Object.entries(values)) if(frame.style[key]!==value)frame.style[key]=value;
+        }
+
+        function measureViewer() {
+            if(!activeViewerUrl)return;
+            const viewer=document.getElementById("viewer"),content=document.getElementById("viewerContent");
+            const frame=document.getElementById("viewerFrame");
+            if(!viewer || !content || !frame)return;
+            const viewport=window.visualViewport;
+            if(viewport && Math.abs((viewport.scale||1)-1)<0.02 && viewport.width>0 && viewport.height>0){
+                viewer.style.left=Math.max(0,viewport.offsetLeft||0)+"px";
+                viewer.style.top=Math.max(0,viewport.offsetTop||0)+"px";
+                viewer.style.width=Math.floor(viewport.width)+"px";
+                viewer.style.height=Math.floor(viewport.height)+"px";
+                viewer.style.right="auto";viewer.style.bottom="auto";
+            } else {
+                for(const property of ["left","top","width","height","right","bottom"])viewer.style[property]="";
+            }
+            const width=Math.floor(content.clientWidth||0),height=Math.floor(content.clientHeight||0);
+            if(width<=0||height<=0)return;
+            const target=Math.max(width,viewerFitModes[viewerFitMode].width);
+            setViewerFrameSize(frame,width,height,target);
+        }
+
+        function scheduleViewerSize() {
+            if(!activeViewerUrl || viewerSizeJob!==null)return;
+            viewerSizeJob=viewerScheduleFrame(()=>{viewerSizeJob=null;measureViewer();});
+        }
+
+        function observeViewerDocument(frame,epoch) {
+            if(epoch===viewerEpoch)scheduleViewerSize();
+        }
+
+        function startViewerSizing() {
+            viewerFitMode=preferredViewerMode();
+            updateViewerFitButton();
+            viewerBoundsObserver?.disconnect();
+            const content=document.getElementById("viewerContent");
+            if(content && typeof ResizeObserver==="function"){
+                viewerBoundsObserver=new ResizeObserver(scheduleViewerSize);viewerBoundsObserver.observe(content);
+            }
+            measureViewer();
+            scheduleViewerSize();
+        }
+
+        function stopViewerSizing() {
+            if(viewerSizeJob!==null){viewerCancelFrame(viewerSizeJob);viewerSizeJob=null;}
+            viewerBoundsObserver?.disconnect();viewerBoundsObserver=null;
+            viewerFitMode=preferredViewerMode();
+            const viewer=document.getElementById("viewer");
+            if(viewer)for(const property of ["left","top","width","height","right","bottom"])viewer.style[property]="";
+        }
+
+        const viewerFitButton=document.getElementById("viewerFit");
+        if(viewerFitButton)viewerFitButton.onclick=()=>{
+            viewerFitMode=(viewerFitMode+1)%viewerFitModes.length;
+            updateViewerFitButton();measureViewer();
+        };
+        window.addEventListener("resize",scheduleViewerSize);
+        window.addEventListener("orientationchange",scheduleViewerSize);
+        window.visualViewport?.addEventListener("resize",scheduleViewerSize);
+        window.visualViewport?.addEventListener("scroll",scheduleViewerSize);
+
+        function clearViewerTimers() {
+            if (viewerLoadingTimer!==null) clearTimeout(viewerLoadingTimer);
+            if (viewerCompactTimer!==null) clearTimeout(viewerCompactTimer);
+            viewerLoadingTimer=null;viewerCompactTimer=null;
+        }
+        function hideViewerLoader(epoch=viewerEpoch) {
+            if (epoch!==viewerEpoch) return;
+            clearViewerTimers();
+            const loader=document.getElementById("viewerLoader");
+            if(loader){loader.hidden=true;loader.classList.remove("compact");}
+        }
+        function showViewerLoader(epoch) {
+            clearViewerTimers();
+            const loader=document.getElementById("viewerLoader");
+            if(!loader)return;
+            loader.hidden=false;loader.classList.remove("compact");
+            viewerCompactTimer=setTimeout(()=>{
+                if(epoch===viewerEpoch)loader.classList.add("compact");
+            },850);
+            viewerLoadingTimer=setTimeout(()=>hideViewerLoader(epoch),5000);
+        }
+
+        function openApp(url, title) {
+            if(typeof hasPortalAccess==="function" && !hasPortalAccess())return;
+            const finalUrl = getEmbeddableUrl(url);
+            const isBlocked = isIframeBlocked(url);
+            if (isBlocked && !finalUrl.includes("/embed/")) {
+                window.open(url, "_blank");
+                return;
+            }
+            // Start the selected navigation immediately: never await a warmup.
+            activeViewerUrl=finalUrl;
+            pausePortalPreparation();
+            if(typeof pauseLogoNetwork==="function")pauseLogoNetwork();
+            try{warmApplicationOrigin(new URL(finalUrl).origin,true);}catch(e){}
+            const epoch=++viewerEpoch;
+            document.getElementById("viewerTitle").textContent = title;
+            document.getElementById("viewer").classList.add("active");
+            document.body.classList.add("modal-open");
+            showViewerLoader(epoch);
+            const previousFrame=document.getElementById("viewerFrame");
+            const frame=document.createElement("iframe");
+            frame.id="viewerFrame";
+            frame.title=String(title||"Uygulama");
+            frame.loading="eager";
+            frame.fetchPriority="high";
+            frame.addEventListener("load",()=>{
+                if(epoch!==viewerEpoch)return;
+                hideViewerLoader(epoch);
+                observeViewerDocument(frame,epoch);
+            });
+            frame.addEventListener("error",()=>hideViewerLoader(epoch),{once:true});
+            // Setting src before insertion avoids a spurious blank-frame load.
+            frame.src=finalUrl;
+            previousFrame.replaceWith(frame);
+            startViewerSizing();
+            document.getElementById("openExternal").onclick = () => window.open(url, "_blank");
+        }
+
+        document.getElementById("closeViewer").onclick = () => {
+            ++viewerEpoch;
+            hideViewerLoader();
+            document.getElementById("viewer").classList.remove("active");
+            const previousFrame=document.getElementById("viewerFrame");
+            const blank=document.createElement("iframe");
+            blank.id="viewerFrame";blank.title="Uygulama";blank.src="about:blank";
+            previousFrame.replaceWith(blank);
+            activeViewerUrl=null;
+            stopViewerSizing();
+            if(typeof resumeLogoNetwork==="function")resumeLogoNetwork();
+            document.body.classList.remove("modal-open");
+            document.body.style.overflow="";
+            preparePortalApps();
+        };
+
+        /* ===== GÜNCELLEME YAMA NOTLARI SİSTEMİ (v25.5) ===== */
+        const CHANGELOG_SEEN_KEY = "ata_changelog_seen_v25_5";
+        let changelogTimer = null;
+        let changelogShownThisSession = false;
+
+        function checkAndShowChangelog() {
+            if(!hasPortalAccess() || changelogShownThisSession)return;
+            try{if(localStorage.getItem(CHANGELOG_SEEN_KEY)==="true")return;}catch(e){}
+            showChangelogModal();
+        }
+
+        function showChangelogModal() {
+            if(!hasPortalAccess() || changelogShownThisSession)return;
+            const modal = document.getElementById("changelogModal");
+            const btn = document.getElementById("changelogOkBtn");
+            const btnText = document.getElementById("changelogBtnText");
+            if (!modal || !btn || !btnText) return;
+
+            modal.classList.add("active");
+            modal.setAttribute("aria-hidden","false");
+            // Mark on display, not on dismissal: a reload must not show it again.
+            changelogShownThisSession=true;
+            try{localStorage.setItem(CHANGELOG_SEEN_KEY,"true");}catch(e){}
+            document.getElementById("changelogTitle")?.focus?.({preventScroll:true});
+
+            btn.disabled = true;
+            let remaining=5;
+            btnText.textContent=`TAMAM (${remaining})`;
+            if(changelogTimer!==null)clearInterval(changelogTimer);
+            changelogTimer=setInterval(()=>{
+                remaining--;
+                if(remaining>0)btnText.textContent=`TAMAM (${remaining})`;
+                else{
+                    clearInterval(changelogTimer);changelogTimer=null;
+                    btn.disabled=false;
+                    btnText.innerHTML='TAMAM <i class="fa-solid fa-check" aria-hidden="true"></i>';
+                }
+            },1000);
+        }
+
+        function dismissChangelogModal() {
+            if(changelogTimer!==null){clearInterval(changelogTimer);changelogTimer=null;}
+            const modal=document.getElementById("changelogModal");
+            if(modal){
+                modal.classList.remove("active");
+                modal.setAttribute("aria-hidden","true");
+            }
+        }
+
+        function closeChangelogModal() {
+            const btn=document.getElementById("changelogOkBtn");
+            if(btn?.disabled)return;
+            dismissChangelogModal();
+            if(changelogShownThisSession){
+                try{localStorage.setItem(CHANGELOG_SEEN_KEY,"true");}catch(e){}
+            }
+        }
+
+        /* ===== ARAMA İŞLEVİ & APPLE SİLME BUTONU ===== */
+        function clearSearchInput() {
+            const input = document.getElementById("searchInput");
+            const btn = document.getElementById("searchClearBtn");
+            if (input) {
+                input.value = "";
+                input.focus();
+            }
+            if (btn) {
+                btn.style.display = "none";
+            }
+            currentPage = 1;
+            renderApps();
+        }
+
+        document.getElementById("searchInput").addEventListener("input", (e) => {
+            const val = e.target.value;
+            const clearBtn = document.getElementById("searchClearBtn");
+            if (clearBtn) {
+                clearBtn.style.display = val.trim() ? "flex" : "none";
+            }
+            currentPage = 1;
+            renderApps(val.trim());
+        });
+
+        /* ===== PORTAL BACKGROUND PREPARATION — no app code is executed ===== */
+        const warmEntries = new Map();
+        const warmPending = [];
+        const warmActive = new Map();
+        const dnsOrigins = new Set(), connectedOrigins = new Set();
+        const FAST_WARM_WORKERS = 3, COLD_WARM_WORKERS = 2;
+        const WARM_STATIC_TTL = 12*60*1000, WARM_RENDER_TTL = 7*60*1000;
+
+        function portalMayPrepare() {
+            if (document.hidden || navigator.onLine === false || navigator.connection?.saveData ||
+                /(^|-)2g$/.test(navigator.connection?.effectiveType || "") ||
+                activeViewerUrl || window.A1Q?.isLocked() || window.A1Q?.isCountingDown()) return false;
+            try { return localStorage.getItem(STORAGE_ACCESS_GRANTED) === "true"; }
+            catch (e) { return false; }
+        }
+
+        function safePublicWarmPath(url) {
+            if (!/^https?:$/.test(url.protocol) || url.username || url.password) return false;
+            // Do not make speculative requests to action/API/authentication URLs
+            // or URLs carrying secrets. The origin can still be preconnected.
+            if (/(?:^|[\/_.-])(?:api|logout|log-out|signout|delete|remove|submit|send|execute|run|token|callback|checkout|payment|oauth|auth|login|signin|sign-in|register|reset|unsubscribe|admin)(?:$|[\/_.-])/i.test(url.pathname)) return false;
+            for (const [key] of url.searchParams) {
+                if (/(?:token|apikey|api_key|access|secret|password|auth|session|signature|delete|action|command|send|sms)/i.test(key)) return false;
+            }
+            return true;
+        }
+
+        function applicationWarmInfo(app) {
+            try {
+                const target = new URL(getEmbeddableUrl(app.url));
+                if (!/^https?:$/.test(target.protocol) || target.username || target.password) return null;
+                target.hash = "";
+                const raw = new URL(app.url);
+                const external = isIframeBlocked(app.url);
+                const actual = external && !target.href.includes("/embed/") ? raw : target;
+                const ownOrigin = actual.origin === window.location?.origin;
+                const render = /(^|\.)(onrender\.com|render\.com)$/i.test(actual.hostname);
+                return {url:actual.href,origin:actual.origin,ownOrigin,render,fetchable:!external && safePublicWarmPath(actual)};
+            } catch (e) { return null; }
+        }
+
+        function warmApplicationOrigin(origin, priority = false) {
+            if (!origin || origin === window.location?.origin || !document.head || !document.createElement) return;
+            const add = rel => {
+                const link = document.createElement("link");
+                link.rel=rel;link.href=origin;
+                document.head.appendChild(link);
+            };
+            if (!dnsOrigins.has(origin)) { dnsOrigins.add(origin);add("dns-prefetch"); }
+            // Avoid opening dozens of sockets before the portal is interactive.
+            if (!connectedOrigins.has(origin) && (priority || connectedOrigins.size<8)) {
+                connectedOrigins.add(origin);add("preconnect");
+            }
+        }
+
+        async function consumeWarmBody(response, limit, text = false) {
+            if (!response || response.type==="opaque") return null;
+            const length = Number(response.headers?.get("content-length") || 0);
+            if (length > limit) { await response.body?.cancel?.().catch(()=>{});return null; }
+            if (!response.body?.getReader) {
+                if (!text) { if (length>0&&length<=limit) await response.arrayBuffer();return null; }
+                const value = await response.text();
+                return value.length<=limit ? value : null;
+            }
+            const reader = response.body.getReader();
+            const decoder = text ? new TextDecoder() : null;
+            let received=0, output="";
+            try {
+                while (true) {
+                    const {done,value}=await reader.read();
+                    if (done) return text ? output+decoder.decode() : null;
+                    received+=value.byteLength;
+                    if (received>limit) { await reader.cancel();return null; }
+                    if (text) output+=decoder.decode(value,{stream:true});
+                }
+            } finally { reader.releaseLock(); }
+        }
+
+        function findStaticWarmAssets(htmlText, pageUrl) {
+            if (!htmlText) return [];
+            const tags = htmlText.slice(0,180000).match(/<(?:link|script|base)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi)||[];
+            let base=pageUrl;
+            const baseTag=tags.find(tag=>/^<base\b/i.test(tag));
+            if (baseTag) {
+                const candidate=normalizeLogoUrl(parseLogoAttributes(baseTag).href,pageUrl);
+                if (candidate && new URL(candidate).origin===new URL(pageUrl).origin) base=candidate;
+            }
+            const stylesheet=[],scripts=[];
+            for (const tag of tags) {
+                const attrs=parseLogoAttributes(tag);
+                let ref=null,kind=null;
+                if (/^<link\b/i.test(tag)) {
+                    const rel=(attrs.rel||"").toLowerCase().split(/\s+/);
+                    if (rel.includes("stylesheet")) {ref=attrs.href;kind="style";}
+                    else if (rel.includes("modulepreload")) {ref=attrs.href;kind="script";}
+                } else if (/^<script\b/i.test(tag)&&attrs.src) {ref=attrs.src;kind="script";}
+                if (!ref) continue;
+                const href=normalizeLogoUrl(ref,base);
+                if (!href) continue;
+                const url=new URL(href);
+                // Download only ordinary static assets of this same public application.
+                if (url.origin!==new URL(pageUrl).origin || !safePublicWarmPath(url)) continue;
+                if (kind==="style" && /\.css$/i.test(url.pathname)) stylesheet.push(href);
+                else if (kind==="script" && /\.(?:m?js)$/i.test(url.pathname)) scripts.push(href);
+            }
+            return uniqueLogoUrls([...stylesheet,...scripts]).slice(0,4);
+        }
+
+        async function prepareOneApplication(entry, controller) {
+            const info=entry.info;
+            const timer=setTimeout(()=>controller.abort(),info.render?26000:9000);
+            try {
+                const options={signal:controller.signal,credentials:"omit",mode:info.ownOrigin?"same-origin":"no-cors",cache:info.render?"no-store":"default",priority:"low"};
+                const response=await fetch(info.url,options);
+                if (response.type!=="opaque"&&!response.ok) return false;
+                // A Render request wakes its instance. A cross-origin opaque response
+                // cannot be inspected; the browser handles its normal HTTP caching.
+                if (!info.ownOrigin) return true;
+                const type=response.headers?.get("content-type")||"";
+                if (!/text\/html|application\/xhtml/i.test(type)) {
+                    await consumeWarmBody(response,512000,false);return true;
+                }
+                const htmlText=await consumeWarmBody(response,320000,true);
+                if (!htmlText || controller.signal.aborted) return true;
+                const assets=findStaticWarmAssets(htmlText,response.url||info.url);
+                // Keep asset requests small and sequential inside each worker.
+                for (const asset of assets) {
+                    if (controller.signal.aborted || !portalMayPrepare()) break;
+                    try {
+                        const assetResponse=await fetch(asset,{...options,cache:"default"});
+                        if (assetResponse.ok) await consumeWarmBody(assetResponse,900000,false);
+                    } catch (e) { }
+                }
+                return true;
+            } catch (e) { return false; }
+            finally { clearTimeout(timer); }
+        }
+
+        function pumpWarmQueue() {
+            if (!portalMayPrepare()) return;
+            let fast=0,cold=0;
+            for (const job of warmActive.values()) job.entry.info.render?cold++:fast++;
+            for (let i=0;i<warmPending.length;) {
+                const entry=warmPending[i];
+                if (entry.status!=="queued") {warmPending.splice(i,1);continue;}
+                if (entry.info.render ? cold>=COLD_WARM_WORKERS : fast>=FAST_WARM_WORKERS) {i++;continue;}
+                warmPending.splice(i,1);
+                if (entry.info.render)cold++;else fast++;
+                entry.status="running";
+                const controller=new AbortController();
+                warmActive.set(entry.info.url,{entry,controller});
+                prepareOneApplication(entry,controller).then(ok=>{
+                    if (entry.pauseRequested || (controller.signal.aborted&&!portalMayPrepare())) entry.status="paused";
+                    else {
+                        entry.status=ok?"ready":"retry";
+                        entry.until=Date.now()+(ok?(entry.info.render?WARM_RENDER_TTL:WARM_STATIC_TTL):60000);
+                    }
+                }).catch(()=>{entry.status="retry";entry.until=Date.now()+60000;})
+                  .finally(()=>{
+                      warmActive.delete(entry.info.url);
+                      if(entry.status==="paused"&&portalMayPrepare())queueApplicationWarmup(entry.info);
+                      pumpWarmQueue();
+                  });
+            }
+        }
+
+        function queueApplicationWarmup(info, priority=false) {
+            if (!info || !portalMayPrepare()) return;
+            warmApplicationOrigin(info.origin,priority);
+            if (!info.fetchable) return;
+            let entry=warmEntries.get(info.url);
+            if (entry?.status==="running") return;
+            if (entry?.status==="queued") {
+                if (priority) {
+                    const index=warmPending.indexOf(entry);
+                    if (index>=0) {warmPending.splice(index,1);warmPending.unshift(entry);}
+                }
+                return;
+            }
+            if (entry?.until>Date.now() && entry.status!=="paused") return;
+            entry={info,status:"queued",until:0};
+            warmEntries.set(info.url,entry);
+            if(priority)warmPending.unshift(entry);else warmPending.push(entry);
+        }
+
+        function preparePortalApps(renderOnly=false) {
+            if (!portalMayPrepare() || !Array.isArray(apps) || !apps.length) return;
+            const start=(Math.max(1,currentPage)-1)*ITEMS_PER_PAGE;
+            // The current page first, then every other application.
+            const order=[...apps.slice(start,start+ITEMS_PER_PAGE),...apps.slice(0,start),...apps.slice(start+ITEMS_PER_PAGE)];
+            const keep=new Set(apps.map(applicationWarmInfo).filter(Boolean).map(info=>info.url));
+            for(let i=warmPending.length-1;i>=0;i--)if(!keep.has(warmPending[i].info.url))warmPending.splice(i,1);
+            for(const key of warmEntries.keys())if(!keep.has(key)&&!warmActive.has(key))warmEntries.delete(key);
+            for (const app of order) {
+                const info=applicationWarmInfo(app);
+                if (!info || (renderOnly&&!info.render)) continue;
+                queueApplicationWarmup(info);
+            }
+            pumpWarmQueue();
+        }
+
+        function prioritizeApplication(app) {
+            if(!portalMayPrepare())return;
+            queueApplicationWarmup(applicationWarmInfo(app),true);
+            pumpWarmQueue();
+        }
+
+        function pausePortalPreparation() {
+            // The selected app gets bandwidth instead of speculative requests.
+            for(const job of warmActive.values()){
+                job.entry.pauseRequested=true;
+                job.controller.abort();
+            }
+        }
+        function warmupRenderApps() {preparePortalApps(true);}
+        document.addEventListener("visibilitychange",()=>{
+            if(document.hidden)pausePortalPreparation();
+            else preparePortalApps();
+        });
+        window.addEventListener("online",()=>preparePortalApps());
+        window.addEventListener("offline",pausePortalPreparation);
+
+        /* ===== BAŞLATMA ===== */
+        document.addEventListener("DOMContentLoaded", () => {
+            initSecuritySystem();
+            initThemeBtnLongPress();
+            applyTheme();
+            updateAdminUI();
+            renderApps();
+            loadAppsFromJSONBin().then(()=>preparePortalApps());
+            checkAndShowChangelog();
+            // Give the visible first paint precedence, then prepare the cached app list.
+            setTimeout(()=>preparePortalApps(),0);
+
+            // Portaldaki Render.com uygulamalarını 8 dakikada bir sessizce pingleyip uyanık tut
+            setInterval(warmupRenderApps, 8 * 60 * 1000);
+
+            // PWA Servis Çalıştırıcısı (Ana Ekrana Ekleme Desteği)
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW Hata:', err));
+            }
+        });
+    </script>
+</body>
+
+</html>
